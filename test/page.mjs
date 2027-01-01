@@ -1,0 +1,170 @@
+// Presses the real page against the simulator in a headless browser. Needs playwright-core and a Chromium:
+//   test/sim.sh 8081 &   CHROME=/path/to/chromium node test/page.mjs http://localhost:8081 [folder for pictures]
+import { createRequire } from "node:module";
+const { chromium } = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright-core");
+const [base, out] = process.argv.slice(2);
+const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ["--no-sandbox"] });
+const page = await browser.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true });
+const errors = [];
+let bad = 0, done = 0;
+page.on("pageerror", (e) => errors.push(String(e)));
+page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
+const state = async () => (await fetch(base + "/api/state")).json();
+const outside = (w) => fetch(base + "/sim/" + w);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function check(what, test) {
+  for (let i = 0; i < 50; i++) {
+    if (await test().catch(() => false)) return void done++;
+    await wait(100);
+  }
+  bad++;
+  console.log("FAIL", what);
+}
+const text = (t) => page.getByText(t, { exact: false }).first();
+const press = (name) => page.getByRole("button", { name, exact: true }).first().click({ timeout: 4000 });
+const flip = (name) => page.getByRole("switch", { name, exact: true }).first().click({ timeout: 4000 });
+async function shot(name, width = 390) {
+  await page.setViewportSize({ width, height: 780 });
+  await wait(150);
+  const wide = await page.evaluate(() => {
+    const over = [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1);
+    const small = [...document.querySelectorAll("button, a.wide")].filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 40; });
+    return [...over.map((e) => "wide " + e.outerHTML.slice(0, 80)), ...small.map((e) => "small " + e.outerHTML.slice(0, 80))];
+  });
+  if (wide.length) bad++, console.log("FAIL layout", name, width, wide.slice(0, 3));
+  else done++;
+  if (out && width === 390) await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
+}
+const both = async (name) => { await shot(name, 320); await shot(name); };
+const go = async (v) => { await page.goto(base + "/#" + v); await wait(200); };
+
+// a new controller opens its Wi-Fi page by itself
+await page.goto(base);
+await check("first start shows Wi-Fi", () => text("Choose your Wi-Fi below").isVisible());
+await check("networks are listed", () => text('Neighbour "5" <b>').isVisible());
+await both("wifi");
+await page.getByRole("button", { name: /Living Room/ }).click();
+await page.fill("#pass", "wrong-password");
+await wait(2500);  // the page refreshes underneath
+await check("typing survives a refresh", async () => (await page.inputValue("#pass")) === "wrong-password");
+await both("wifi-password");
+await press("Connect");
+await check("connecting is shown", () => text("Connecting to Living Room").isVisible());
+await check("a wrong password is said", () => text("The password is not right").isVisible());
+await page.getByRole("button", { name: /Living Room/ }).click();
+await page.fill("#pass", "right-password");
+await press("Connect");
+await check("online", () => text("http://192.168.1.50/").isVisible());
+await both("wifi-online");
+
+await go("home");
+await both("home");
+await press("Speakers");
+await check("speakers", async () => (await state()).values.output === 0);
+await press("Games");
+await check("games", async () => { const s = await state(); return s.active === 1 && !s.changed && s.values.band0 === -40 && s.values.surround === 25; });
+for (let i = 0; i < 5; i++) await press("Louder");
+await check("volume", async () => (await state()).values.volume === 77);
+const more = page.getByRole("button", { name: "Quieter" });
+const box = await more.boundingBox();
+await page.mouse.move(box.x + 20, box.y + 20);
+await page.mouse.down();
+await wait(1500);
+await page.mouse.up();
+await check("holding repeats", async () => (await state()).values.volume < 65);
+await outside("knob");
+await check("the knob on the card shows", async () => text("75").isVisible());
+await outside("button");
+await check("the button on the card shows", async () => (await page.getByRole("button", { name: "Headphones", exact: true }).getAttribute("aria-pressed")) === "true");
+await flip("Scout Mode");
+await check("scout", async () => (await state()).values.scout === 1);
+
+await press("Edit");
+await both("edit");
+await page.getByRole("button", { name: "Add to Home" }).first().click();
+await check("card added", async () => (await state()).home.length === 4);
+await page.getByRole("button", { name: "Remove from Home" }).first().click();
+await check("card removed", async () => (await state()).home.join() === "2,3,4");
+await page.getByRole("button", { name: "Move up" }).nth(1).click();
+await check("card moved", async () => (await state()).home.join() === "3,2,4");
+await press("Done");
+
+await go("eq");
+await page.getByRole("button", { name: "31 hertz, 1 decibel more" }).click({ clickCount: 3 });
+await check("band", async () => (await state()).values.band0 === -10);
+await check("changed", async () => (await state()).changed);
+await both("eq");
+await press("Movie");
+await check("curve", async () => (await state()).values.band1 === 30);
+await flip("Equalizer");
+await check("eq off", async () => (await state()).values.eq_on === 0);
+await go("fx");
+await page.getByRole("button", { name: "Bass: more", exact: true }).click();
+await check("bass", async () => { const v = (await state()).values; return v.bass === 20 && v.bass_on === 1; });
+await press("Night");
+await check("smart volume mode", async () => (await state()).values.smart_mode === 2);
+await both("fx");
+await go("modes");
+await press("New");
+await check("new mode", async () => { const s = await state(); return s.modes.length === 6 && s.active === 5; });
+await press("Rename");
+await page.fill("#name", "ليلة <b>");
+await press("Rename");
+await check("renamed", async () => (await state()).modes[5].name === "ليلة <b>");
+await both("modes");
+await press("Delete");
+await press("Sure?");
+await check("deleted", async () => (await state()).modes.length === 5);
+await go("more");
+await both("more");
+await flip("Direct Mode");
+await check("direct", async () => { const s = await state(); return s.card === "ready" && s.values.direct === 1; });
+await go("eq");
+await check("direct notice", () => text("Direct Mode is on").isVisible());
+await both("direct");
+await press("Switch it off");
+await check("direct off", async () => { const s = await state(); return s.card === "ready" && s.values.direct === 0; });
+await go("links");
+await both("links");
+await wait(3500);  // the card leaves for a moment after Direct Mode; what comes next must not fall into that
+const report = await (await fetch(base + "/api/report")).text();
+if (!/out 5a120701/.test(report) || /password|Living/.test(report)) bad++, console.log("FAIL report");
+
+// trouble
+await go("home");
+await outside("unplug");
+await check("absent is said", () => text("The sound card is not connected").isVisible());
+await both("absent");
+await outside("plug");
+await outside("wedge");
+await check("silent is said", () => text("does not answer").isVisible());
+await outside("heal");
+await check("well again", async () => (await state()).card === "ready");
+
+// an update, from a file made like the real one
+const size = 50000, head = Buffer.alloc(256), body = Buffer.alloc(size, 7);
+const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc = (b) => { let c = ~0; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+body.writeUInt32LE(0x20042000, 0), body.writeUInt32LE(0x10004101, 4);
+head.writeUInt32LE(0x49504253, 0), head.writeUInt32LE(0x77303231, 4), head.writeUInt32LE(size, 8), head.writeUInt32LE(crc(body), 12), head.write("9.9.9", 16);
+head.writeUInt32LE(crc(head.subarray(0, 48)), 48);
+const good = Buffer.concat([head, body]), broken = Buffer.from(good);
+broken[30000] ^= 1;
+await go("update");
+await both("update");
+await page.setInputFiles("#file", { name: "x-update.bin", mimeType: "application/octet-stream", buffer: Buffer.from("hello") });
+await check("a wrong file is refused", () => text("not an update file").isVisible());
+await press("OK");
+await page.setInputFiles("#file", { name: "x-update.bin", mimeType: "application/octet-stream", buffer: broken });
+await check("a damaged file is refused", () => text("arrived damaged").isVisible());
+await press("OK");
+await page.setInputFiles("#file", { name: "x-update.bin", mimeType: "application/octet-stream", buffer: good });
+for (let i = 0; i < 2; i++) await check("updated", async () => (await state()).build === "9.9.9");
+await wait(4500);
+await check("the page comes back", () => text("Version 9.9.9").isVisible());
+await check("settings stayed", async () => (await state()).home.join() === "3,2,4");
+
+if (errors.length) bad++, console.log("FAIL errors on the page", errors.slice(0, 5));
+console.log(`${done} checks passed, ${bad} failed`);
+await browser.close();
+process.exit(bad ? 1 : 0);
