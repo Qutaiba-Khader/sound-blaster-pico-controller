@@ -4,7 +4,7 @@ Many of Creative's external cards speak the same language as the G8: reports tha
 interface. For such a card, adding it means adding data.
 
 1. **Connect it.** The page says which device it found and that it cannot control it yet. The firmware sends nothing to an
-   unknown card; it only listens. Download **More → Problem report**: it contains the card's USB description.
+   unknown card; it only listens. Download **Settings → Problem report**: it contains the card's USB description.
 2. **Compare it with [PROTOCOL.md](PROTOCOL.md)**, above all its section on other models, and with an open project for that
    card. Use only commands that somebody has shown to work on *that* model. A guessed command can hang a card until it
    loses its power.

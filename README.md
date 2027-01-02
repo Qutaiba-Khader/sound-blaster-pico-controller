@@ -7,14 +7,13 @@ app, no cloud.
 It is for a card that gets its sound from somewhere else, such as a TV over HDMI ARC, where no computer is there to run
 Creative's software. The Pico only sends commands: the sound does not go through it.
 
-> **State: 0.1.0, not yet run on a real card.** The code is complete and passes its tests against a simulated G8 and an
-> emulated Pico, and the commands come from three projects that use them on real cards. Still open until somebody tries
-> it: everything in [What is not proven yet](#what-is-not-proven-yet).
+> **State: 0.2.0.** First run on a real G8 on 2 January 2027: the Pico finds the card, reads its settings and its volume, and
+> updates itself over Wi-Fi. Still open: everything in [What is not proven yet](#what-is-not-proven-yet).
 
 Unofficial. Not made, supported or approved by Creative Technology. "Sound Blaster" is their trademark and is used here
 only to say which device this talks to. Use it at your own risk.
 
-| Home | Equalizer | Effects | Everything |
+| Home | Equalizer | Effects | Settings |
 |---|---|---|---|
 | ![Home](docs/pictures/home.png) | ![Equalizer](docs/pictures/eq.png) | ![Effects](docs/pictures/fx.png) | ![More](docs/pictures/more.png) |
 
@@ -53,7 +52,7 @@ Only 2.4 GHz Wi-Fi: the Pico W has no 5 GHz.
 
 ## Changing the Wi-Fi
 
-**More → Wi-Fi** lists the networks around. If the new one does not work, the Pico goes back to the one before it.
+**Settings → Wi-Fi** lists the networks around. If the new one does not work, the Pico goes back to the one before it.
 
 If you cannot reach the page any more (new router, new password): the Pico opens its own Wi-Fi again by itself when it
 cannot join, or **hold BOOTSEL for 5 seconds** while it runs. The sound modes stay.
@@ -69,7 +68,7 @@ cannot join, or **hold BOOTSEL for 5 seconds** while it runs. The sound modes st
 
 ## Updating
 
-**More → Firmware → Choose an update file**, and take the file whose name ends in `-update.bin`. A damaged or wrong file
+**Settings → Firmware → Choose an update file**, and take the file whose name ends in `-update.bin`. A damaged or wrong file
 is refused. If the new version does not start three times, or nobody can reach its page within 5 minutes of each start,
 the version before it comes back. So keep the page open until it has returned by itself.
 
@@ -79,15 +78,14 @@ the version before it comes back. So keep the page open until it has returned by
   like, and only losing its power clears that. The firmware sends only commands known to be safe, and stops by itself
   after four unanswered ones.
 - *Changes have no effect*: see whether Direct Mode is on. It sends the sound past every effect.
-- **More → Problem report** downloads a text file with the last commands and answers and the card's USB description. It
+- **Settings → Problem report** downloads a text file with the last commands and answers and the card's USB description. It
   contains no Wi-Fi names, passwords or serial numbers. Attach it to an issue.
 
 ## What is not proven yet
 
 - That the equalizer and the effects act on sound that arrives over **HDMI ARC**. Creative's own software offers them for
   the device as a whole, but none of the sources says it for ARC.
-- That the card offers its volume to a USB host at this speed. If it does not, the page hides the volume bar.
-- How the G8 describes itself to a full-speed host like the Pico; all known descriptions are from PCs.
+- That changing the volume over USB is heard. The card offers it; if another card does not, the page hides the dial.
 - The G8's second USB port (USB-2). Use USB-1.
 - How well the Pico's own Wi-Fi and your Wi-Fi run side by side. It has one radio, and both are on only during setup.
 

@@ -90,17 +90,45 @@ await check("card moved", async () => (await state()).home.join() === "3,2,4");
 await press("Done");
 
 await go("eq");
-await page.getByRole("button", { name: "31 hertz, 1 decibel more" }).click({ clickCount: 3 });
+await press("1 decibel more");
+await press("1 decibel more");
+await press("1 decibel more");
 await check("band", async () => (await state()).values.band0 === -10);
 await check("changed", async () => (await state()).changed);
+// a finger on the curve, through real touch events
+const touch = await page.context().newCDPSession(page);
+async function swipe(name, dx, dy) {
+  const b = await page.getByRole("slider", { name, exact: true }).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  const send = (type, px, py) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: px, y: py }] });
+  await send("touchStart", x, y);
+  for (let i = 1; i <= 8; i++) await send("touchMove", x + (dx * i) / 8, y + (dy * i) / 8), await wait(40);
+  await send("touchEnd");
+}
+const was = (await state()).values.band6;
+await page.getByRole("slider", { name: "2k hertz", exact: true }).tap();
+await wait(400);
+await check("touching a band only picks it", async () => (await state()).values.band6 === was && (await page.getByRole("slider", { name: "2k hertz", exact: true }).getAttribute("aria-current")) === "true");
+await swipe("2k hertz", 0, 44);  // 176 pixels are 24 decibels
+await check("a band is pulled", async () => (await state()).values.band6 === was - 60);
+await wait(2500);  // the phone notes a curve of its own after two looks
+const own = (await state()).values;
+await press("Flat");
+await check("flat", async () => (await state()).values.band6 === 0);
+await press("Mine");
+await check("my curve comes back", async () => { const v = (await state()).values; return Object.keys(v).filter((k) => /^band/.test(k)).every((k) => v[k] === own[k]); });
 await both("eq");
 await press("Movie");
 await check("curve", async () => (await state()).values.band1 === 30);
 await flip("Equalizer");
 await check("eq off", async () => (await state()).values.eq_on === 0);
 await go("fx");
+if (!(await state()).values.bass_on) await flip("Bass");
+const bass = (await state()).values.bass;
 await page.getByRole("button", { name: "Bass: more", exact: true }).click();
-await check("bass", async () => { const v = (await state()).values; return v.bass === 20 && v.bass_on === 1; });
+await check("bass", async () => { const v = (await state()).values; return v.bass === bass + 5 && v.bass_on === 1; });
+await swipe("Bass", 60, 0);
+await check("a level is pulled", async () => (await state()).values.bass > bass + 20);
+if (!(await state()).values.smart_on) await flip("Smart Volume");
 await press("Night");
 await check("smart volume mode", async () => (await state()).values.smart_mode === 2);
 await both("fx");
@@ -117,6 +145,7 @@ await press("Sure?");
 await check("deleted", async () => (await state()).modes.length === 5);
 await go("more");
 await both("more");
+await go("fx");
 await flip("Direct Mode");
 await check("direct", async () => { const s = await state(); return s.card === "ready" && s.values.direct === 1; });
 await go("eq");

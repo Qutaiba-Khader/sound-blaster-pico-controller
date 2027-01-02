@@ -3,75 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#121316">
+<meta name="theme-color" content="#161311">
 <title>Sound Blaster</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23ff9142'/><path d='M5 4v7M5 15v5M12 4v3M12 11v9M19 4v10M19 18v2M3 13h4M10 9h4M17 16h4' stroke='%232b1200' stroke-width='2' fill='none'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23ff8a65'/><path d='M5 4v7M5 15v5M12 4v3M12 11v9M19 4v10M19 18v2M3 13h4M10 9h4M17 16h4' stroke='%233a1206' stroke-width='2' fill='none'/></svg>">
 <style>
-:root { --bg: #121316; --card: #1f2126; --key: #31343b; --line: #34373f; --text: #f4f4f5; --soft: #b5b8c0; --on: #ff9142; --on-ink: #2b1200; color-scheme: dark; }
+:root { --bg: #161311; --card: #211d19; --key: #322c27; --line: #3a332d; --track: #4a423b; --text: #f5efe9; --soft: #bdb1a5; --on: #ff8a65; --on-ink: #3a1206; color-scheme: dark; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); }
 body { margin: 0 auto; max-width: 480px; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 16px/1.35 system-ui, Roboto, "Segoe UI", sans-serif; }
 button, input { font: inherit; color: inherit; }
-button { min-height: 44px; border: 0; border-radius: 14px; padding: 0 12px; background: var(--key); font-weight: 600; cursor: pointer; touch-action: manipulation; user-select: none; }
+button { min-height: 44px; border: 0; border-radius: 12px; padding: 0 12px; background: var(--key); font-weight: 600; cursor: pointer; touch-action: manipulation; user-select: none; }
 button:active { filter: brightness(1.25); }
 button:disabled { opacity: .45; cursor: default; }
 button[aria-pressed=true], .go { background: var(--on); color: var(--on-ink); }
 :focus-visible { outline: 3px solid #8ab8ff; outline-offset: 2px; }
 svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
-header { flex: none; height: 64px; padding: 0 14px 0 20px; display: flex; align-items: center; gap: 8px; padding-top: env(safe-area-inset-top); }
+header { flex: none; min-height: 60px; padding: env(safe-area-inset-top) 16px 0 20px; display: flex; align-items: center; gap: 8px; }
 h1 { flex: 1; min-width: 0; margin: 0; font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-h2 { margin: 6px 4px 0; font-size: 16px; font-weight: 600; color: var(--soft); }
-main { flex: 1; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
-footer { position: sticky; bottom: 0; background: var(--card); padding-bottom: env(safe-area-inset-bottom); }
-nav { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
-nav button { height: 58px; background: none; border-radius: 0; color: var(--soft); font-size: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 600; }
+main { flex: 1; padding: 0 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+footer { position: sticky; bottom: 0; z-index: 1; background: var(--card); padding-bottom: env(safe-area-inset-bottom); }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+nav button { height: 60px; padding: 0; background: none; border-radius: 0; color: var(--soft); font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 nav button[aria-current=page] { color: var(--on); }
-.card { background: var(--card); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--card); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.list { background: var(--card); border-radius: 18px; padding: 0 14px; }
+.list > * { padding: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+.list > * + * { border-top: 1px solid var(--line); }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.head { display: flex; align-items: center; min-height: 44px; padding-left: 4px; }
 .row { display: flex; align-items: center; gap: 10px; min-height: 48px; }
-.name { flex: 1; min-width: 0; min-height: 48px; padding: 0; display: flex; align-items: center; gap: 12px; text-align: start; background: none; }
-.name > span:last-child { min-width: 0; }
-.name b { display: block; font-size: 18px; line-height: 23px; font-weight: 600; overflow-wrap: anywhere; }
+.name { flex: 1; min-width: 0; min-height: 48px; padding: 0; display: flex; align-items: center; gap: 14px; text-align: start; text-decoration: none; color: inherit; background: none; }
+.name > span { min-width: 0; }
+.name > svg { color: var(--on); }
+.name b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
 .name small, .soft { display: block; font-size: 15px; line-height: 20px; font-weight: 400; color: var(--soft); overflow-wrap: anywhere; }
-.icon { width: 48px; height: 48px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #fff; }
 .key { width: 48px; height: 48px; flex: none; padding: 0; display: flex; align-items: center; justify-content: center; }
 .plain { background: none; }
+.text { background: none; color: var(--on); }
 .back { margin-left: -12px; }
 .remove { background: #5a2320; color: #ffc9c0; }
 .switch { width: 64px; height: 48px; flex: none; padding: 7px 2px; background: none; }
-.switch i { display: block; width: 60px; height: 34px; border-radius: 17px; background: #50545d; padding: 4px; }
-.switch i::after { content: ""; display: block; width: 26px; height: 26px; border-radius: 13px; background: #e4e5e8; }
+.switch i { display: block; width: 60px; height: 34px; border-radius: 17px; background: var(--track); padding: 4px; }
+.switch i::after { content: ""; display: block; width: 26px; height: 26px; border-radius: 13px; background: #e9e1d9; }
 .switch[aria-checked=true] i { background: var(--on); }
 .switch[aria-checked=true] i::after { background: var(--on-ink); margin-left: 26px; }
 .grid { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid button { min-height: 48px; padding: 4px; overflow-wrap: anywhere; line-height: 1.15; }
 .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: var(--card); }
+.pair button { min-height: 48px; padding: 0 4px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pair button[aria-pressed=false] { background: none; color: var(--soft); }
+.grid .mode { min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.grid .curve { min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.curve svg { width: 44px; height: 22px; color: var(--on); }
+.curve[aria-pressed=true] svg { color: inherit; }
 .tile { min-height: 88px !important; padding: 14px 16px !important; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 18px; text-align: start; }
-.new { background: none; border: 2px dashed #50545d; color: var(--soft); }
+.new { background: none; border: 2px dashed var(--track); color: var(--soft); }
 .num { min-width: 34px; text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bar { flex: 1; height: 10px; border-radius: 5px; background: #3a3d45; overflow: hidden; }
+.bar { flex: 1; height: 12px; border-radius: 6px; background: var(--track); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--on); }
-.off .bar i { background: #70747e; }
-.eq { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; text-align: center; }
-.eq > div { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-.eq .key { width: auto; }
-.eq b { font-variant-numeric: tabular-nums; }
-.eq span { color: var(--soft); font-size: 15px; }
-.curve { position: relative; height: 96px; }
-.curve::before { content: ""; position: absolute; left: 5px; right: 5px; top: 47px; height: 2px; background: #50545d; }
-.curve i { position: absolute; left: 50%; width: 18px; margin-left: -9px; border-radius: 5px; background: var(--on); }
-.off .curve i { background: #70747e; }
-.note { border-radius: 16px; padding: 12px 14px; background: #3a2a14; color: #ffd9b0; display: flex; flex-direction: column; gap: 10px; }
+.slide { flex: 1; min-width: 0; height: 48px; padding: 0 13px; position: relative; display: flex; align-items: center; touch-action: pan-y; cursor: ew-resize; border-radius: 12px; }
+.slide .bar { margin: 0 -13px; overflow: visible; }
+.slide .bar i { border-radius: 6px 0 0 6px; }
+.slide u { position: absolute; top: 11px; width: 26px; height: 26px; margin-left: -13px; border-radius: 13px; background: var(--text); }
+.slide > div:last-child { position: absolute; left: 13px; right: 13px; top: 0; height: 100%; }
+.volume { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; }
+.volume .key { width: 72px; height: 72px; border-radius: 36px; }
+.dial { position: relative; width: 156px; height: 146px; }
+.dial svg { position: absolute; inset: 0; stroke-width: 10; }
+.dial p { position: absolute; inset: 42px 0 auto; margin: 0; text-align: center; color: var(--soft); font-size: 15px; }
+.dial b { display: block; font-size: 44px; line-height: 46px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.graph { position: relative; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin: 0 -8px; }
+.graph > svg { position: absolute; z-index: 1; left: 0; top: 40px; width: 100%; height: 200px; pointer-events: none; }
+.graph > div { position: relative; height: 276px; border-radius: 10px; text-align: center; touch-action: none; cursor: ns-resize; user-select: none; font-variant-numeric: tabular-nums; }
+.graph > div[aria-current=true] { background: var(--key); }
+.graph b, .graph span { position: absolute; left: 0; right: 0; font-size: 14px; line-height: 20px; }
+.graph b { top: 6px; }
+.graph span { bottom: 6px; color: var(--soft); }
+.graph div[aria-current=true] span { color: var(--text); }
+.graph u { position: absolute; z-index: 2; left: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 11px; background: var(--on); border: 3px solid var(--card); }
+.graph div[aria-current=true] u { background: var(--text); border-color: var(--key); }
+.off { --on: #958a7f; }
+.fine { display: flex; align-items: center; gap: 10px; text-align: center; }
+.fine .key { width: 88px; height: 56px; }
+.fine p { flex: 1; margin: 0; color: var(--soft); }
+.fine b { display: block; font-size: 22px; line-height: 26px; color: var(--text); font-variant-numeric: tabular-nums; }
+.note { border-radius: 14px; padding: 12px 14px; background: #3a2a14; color: #f7d58a; display: flex; flex-direction: column; gap: 10px; }
 .note.bad { background: #4a1f1c; color: #ffd0c9; }
-.volume { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
-.volume .key { width: 64px; }
 .link { border-top: 1px solid var(--line); }
 .link:first-child { border: 0; }
-input[type=text], input[type=password] { width: 100%; height: 50px; border-radius: 14px; border: 1px solid #50545d; background: var(--bg); padding: 0 14px; font-size: 17px; }
+input[type=text], input[type=password] { width: 100%; height: 50px; border-radius: 12px; border: 1px solid var(--track); background: var(--bg); padding: 0 14px; font-size: 17px; }
 label { display: flex; flex-direction: column; gap: 6px; color: var(--soft); }
-a { color: #ffb27a; overflow-wrap: anywhere; }
-.device { align-self: center; stroke: none; }
-.wide { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; text-decoration: none; border-radius: 14px; font-weight: 600; color: var(--text); background: var(--key); }
+a { color: #ffb299; overflow-wrap: anywhere; }
+.wide { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; text-decoration: none; border-radius: 12px; font-weight: 600; color: var(--text); background: var(--key); }
 .wide.go { color: var(--on-ink); background: var(--on); }
 </style>
 </head>
@@ -93,21 +119,24 @@ const IC = {
   waves: "M12 12h.01M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13",
   film: "M4 5h16v14H4zM10 9l5 3-5 3z", bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.8V15h7v-1.2A6 6 0 0 0 12 3z",
   link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
-  copy: "M9 9h11v11H9zM5 15H4V4h11v1", done: "M5 12l5 5L20 7", home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", more: "M5 7h14M5 12h14M5 17h14",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1", done: "M5 12l5 5L20 7", home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", more: "M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM11 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
   wifi: "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01", lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3",
   chip: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4", report: "M6 3h9l4 4v14H6zM9 11h7M9 15h7",
-  sound: "M5 15V9h3l5-4v14l-5-4zM16.5 9a4 4 0 0 1 0 6",
+  fx: "M10 4l1.8 5.200L17 11l-5.200 1.800L10 18l-1.800-5.200L3 11l5.200-1.800zM18 15l.8 2.200L21 18l-2.200.8L18 21l-.8-2.200L15 18l2.200-.8z",
+  phones: "M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H4zM17 14h3v6h-3z", speaker: "M7 3h10v18H7zM12 7h.01M15 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 };
 const MODE_ICONS = ["star", "movie", "game", "music", "steps", "minus"];
 const HZ = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 const CURVES = { Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], Bass: [4, 4, 3, 1, 0, 0, 0, 0, 0, 0], Voice: [-4, -3, -2, -1, 0, 2, 3, 2, 0, -1], Movie: [3, 3, 1, 0, -1, 1, 2, 1, 0, 0],
   FPS: [-4, -3, -2, -1, 1, 2, 3, 2, -1, -2], Music: [2, 2, 1, 0, 0, 1, 1, 0, 1, 1], Soft: [1, 1, 0, 0, 0, 0, -1, -2, -4, -3] };
-const FX = [["surround", "Surround"], ["crystalizer", "Crystalizer"], ["bass", "Bass"], ["smart", "Smart Volume"], ["dialog", "Dialog+"]];
+const FX = [["surround", "Surround", "Wider sound"], ["crystalizer", "Crystalizer", "More detail"], ["bass", "Bass", "Stronger low notes"], ["smart", "Smart Volume", "Evens out loud and quiet"], ["dialog", "Dialog+", "Clearer voices"]];
 // Home cards by their stored number (core/store.h).
 const CARDS = { 1: "modes", 2: "eq", 3: "scout", 4: "direct", 5: "bass", 6: "surround", 7: "crystalizer", 8: "smart", 9: "dialog", 10: "dolby", 11: "logo" };
-const TITLES = { home: "", more: "More", modes: "Sound Mode", eq: "Equalizer", fx: "Acoustic Engine", links: "Links for buttons", wifi: "Wi-Fi", update: "Firmware" };
+const TITLES = { home: "", eq: "Equalizer", fx: "Effects", more: "Settings", modes: "Sound modes", links: "Links for buttons", wifi: "Wi-Fi", update: "Firmware" };
+const TABS = [["home", "Home", "home"], ["eq", "Equalizer", "tune"], ["fx", "Effects", "fx"], ["more", "Settings", "more"]];
+const TAB_OF = { modes: "home", links: "more", wifi: "more", update: "more" };
 
-let S = null, lost = 0, edit = false, sure = false, copied = "", naming = null, picked = null, scan = null, progress = null, problem = "", shown = {};
+let S = null, lost = 0, edit = false, sure = false, copied = "", naming = null, picked = null, scan = null, progress = null, problem = "", shown = {}, band = 0, drag = null, seen = "";
 const mine = {};     // values changed here and not yet confirmed: name -> value
 const queue = {};    // of those, not yet sent
 let sending = false;
@@ -137,6 +166,7 @@ async function refresh() {
     if (!r.ok) throw 0;
     S = await r.json();
     lost = 0;
+    if (!sending && !drag && !Object.keys(mine).length && HZ.every((_, i) => S.values["band" + i] != null) && curveName() === "Mine") keepMine(bands());
   } catch {
     lost++;
   }
@@ -189,11 +219,26 @@ const key = (icon, label, data, cls = "") => `<button class="key ${cls}" aria-la
 const steps = (n, label, by) => `${key("minus", label + ": less", `data-step="${n}" data-by="${-by}"`)}<span class="num">${val(n) ?? "–"}</span>${key("plus", label + ": more", `data-step="${n}" data-by="${by}"`)}`;
 const refused = (...names) => (names.some((n) => S.refused.includes(n)) ? '<small class="soft" style="color:#ffb4a8">The card refused this.</small>' : "");
 
+const bands = () => HZ.map((_, i) => Math.round((val("band" + i) ?? 0) / 10));
 function curveName() {
-  if (!val("eq_on")) return "Off";
-  const now = HZ.map((_, i) => val("band" + i) / 10).join();
-  return Object.keys(CURVES).find((n) => CURVES[n].join() === now) || "My curve";
+  const now = bands().join();
+  return Object.keys(CURVES).find((n) => CURVES[n].join() === now) || "Mine";
 }
+// The card forgets a curve of your own when a ready one is chosen, so this phone remembers the last one.
+function keepMine(list) {
+  const same = seen === list.join();  // seen twice: not the half-way state of a change
+  seen = list.join();
+  if (same) try { localStorage.setItem("curve", list.join()); } catch {}
+}
+function myCurve() {
+  if (curveName() === "Mine") return bands();
+  try {
+    const l = localStorage.getItem("curve").split(",").map(Number);
+    return l.length === 10 && l.every((x) => Math.abs(x) <= 12) ? l : null;
+  } catch { return null; }
+}
+const line = (l, w, h, y = (x) => h / 2 - (x / 12) * (h / 2)) => l.map((x, i) => `${i ? "L" : "M"}${((i + 0.5) * w) / 10} ${y(x).toFixed(1)}`).join("");
+const sketch = (l) => `<svg aria-hidden="true" viewBox="0 0 44 22"><path d="${line(l, 44, 22, (x) => 11 - x * 2)}"/></svg>`;
 function modeName() {
   return S.active < 0 ? "None chosen" : S.modes[S.active].name + (S.changed ? " (changed)" : "");
 }
@@ -204,38 +249,48 @@ const there = (id) => (id === "fx" ? fxs().length > 0 : has(id) || has(id + "_on
 
 function info(id) {
   const fx = FX.find((f) => f[0] === id);
-  if (fx) return { name: fx[1], value: val(id + "_on") ? "On" : "Off", tint: "#4b3fc4", icon: "star", open: "fx" };
+  if (fx) return { name: fx[1], value: fx[2], icon: "fx" };
   return {
-    modes: { name: "Sound Mode", value: modeName(), tint: "#0b8f9c", icon: "waves", open: "modes" },
-    eq: { name: "Equalizer", value: val("eq_on") == null ? "" : curveName(), tint: "#b86a00", icon: "tune", open: "eq" },
-    fx: { name: "Acoustic Engine", value: fxs().filter((f) => val(f[0] + "_on")).length + " of " + fxs().length + " effects on", tint: "#4b3fc4", icon: "star", open: "fx" },
-    scout: { name: "Scout Mode", value: "Brings out footsteps", tint: "#2458d3", icon: "aim" },
-    direct: { name: "Direct Mode", value: "Sound without effects", tint: "#1c8446", icon: "direct" },
-    dolby: { name: "Decoder", value: "Dolby Digital range", tint: "#5d626d", icon: "film" },
-    logo: { name: "Logo light", value: val("logo") == null ? "" : val("logo") ? "On" : "Off", tint: "#a33a6b", icon: "bulb" },
-    links: { name: "Links for buttons", value: "For a remote control or a phone", tint: "#5d626d", icon: "link", open: "links" },
-    wifi: { name: "Wi-Fi", value: S.wifi.state === "online" ? S.wifi.name : S.wifi.state === "joining" ? "Connecting to " + S.wifi.name : "Not connected to a network", tint: "#2458d3", icon: "wifi", open: "wifi" },
-    update: { name: "Firmware", value: "Version " + S.build, tint: "#5d626d", icon: "chip", open: "update" },
+    modes: { name: "Sound modes", value: modeName(), icon: "waves", open: "modes" },
+    eq: { name: "Equalizer", value: !val("eq_on") ? "Off" : curveName() === "Mine" ? "My curve" : curveName(), icon: "tune", open: "eq" },
+    scout: { name: "Scout Mode", value: "Hear footsteps in games", icon: "aim" },
+    direct: { name: "Direct Mode", value: "Pure sound, no effects", icon: "direct" },
+    dolby: { name: "Dolby Digital", value: "Gap between loud and quiet", icon: "film" },
+    logo: { name: "Logo light", value: "The light on the card", icon: "bulb" },
+    links: { name: "Links for buttons", value: "For a remote control or a phone", icon: "link", open: "links" },
+    wifi: { name: "Wi-Fi", value: S.wifi.state === "online" ? S.wifi.name : S.wifi.state === "joining" ? "Connecting to " + S.wifi.name : "Not connected to a network", icon: "wifi", open: "wifi" },
+    update: { name: "Firmware", value: "Version " + S.build, icon: "chip", open: "update" },
   }[id];
 }
-function title(c, open) {
-  const inside = `<span class="icon" style="background:${c.tint}">${svg(c.icon, 28)}</span><span><b>${esc(c.name)}</b><small>${esc(c.value)}</small></span>`;
+function title(c, open, icon = true) {
+  const inside = `${icon ? svg(c.icon, 26) : ""}<span><b>${esc(c.name)}</b><small>${esc(c.value)}</small></span>`;
   return open && c.open ? `<button class="name" data-go="${c.open}">${inside}</button>` : `<div class="name">${inside}</div>`;
 }
-const modePills = () => `<div class="grid">${S.modes.map((m, i) => pill(m.name, i === S.active, `data-mode="${i}"`)).join("")}</div>`;
-const choices = (n, names, cols = "") => `<div class="grid ${cols}">${names.map((t, i) => pill(t, val(n) === i, `data-set="${n}" data-to="${i}"`)).join("")}</div>`;
+const choices = (n, names) => `<div class="grid">${names.map((t, i) => pill(t, val(n) === i, `data-set="${n}" data-to="${i}"`)).join("")}</div>`;
+const slider = (n, label) => `<div class="slide" id="s-${n}" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${val(n) ?? 0}" data-drag="${n}"><div class="bar"><i style="width:${val(n) ?? 0}%"></i></div><div><u style="left:${val(n) ?? 0}%"></u></div></div>`;
 
-function card(id, where) {
+// One line of a list. An effect shows its level only while it is on.
+function row(id, where) {
   if (!there(id)) return "";
   const c = info(id), fx = FX.some((f) => f[0] === id);
   let right = "", below = "";
-  if (id === "scout" || id === "direct" || id === "logo") right = toggle(c.name, id), below = refused(id);
-  else if (id === "eq" && where === "home") right = toggle(c.name, "eq_on");
+  if (fx) {
+    right = toggle(c.name, id + "_on");
+    if (val(id + "_on")) below = `<div class="row">${key("minus", c.name + ": less", `data-step="${id}" data-by="-5"`)}${slider(id, c.name)}<span class="num">${val(id) ?? "–"}</span>${key("plus", c.name + ": more", `data-step="${id}" data-by="5"`)}</div>` +
+      (id === "smart" ? choices("smart_mode", ["Normal", "Loud", "Night"]) : "");
+    below += refused(id, id + "_on");
+  } else if (id === "scout" || id === "direct" || id === "logo") right = toggle(c.name, id), below = refused(id);
+  else if (id === "eq") right = `<span class="curve ${val("eq_on") ? "" : "off"}">${sketch(bands())}</span>` + toggle(c.name, "eq_on");
   else if (id === "dolby") below = choices("dolby", ["Normal", "Full", "Night"]) + refused("dolby");
-  else if (fx) right = steps(id, c.name, 5);
-  else right = key("open", "Open " + c.name, `data-go="${c.open}"`, "plain");
-  if (id === "modes" && where === "home") below = modePills();
-  return `<section class="card"><div class="row">${title(c, true)}${right}</div>${below}</section>`;
+  else right = svg("open");
+  return `<section><div class="row">${title(c, true, !fx || where === "home")}${right}</div>${below}</section>`;
+}
+const list = (ids, where) => { const rows = ids.map((id) => row(id, where)).join(""); return rows && `<div class="list">${rows}</div>`; };
+const modes = () => `<section class="group"><div class="head"><h2>Sound modes</h2><button class="text" data-go="modes">Manage</button></div><div class="grid">${S.modes.map((m, i) =>
+  `<button class="mode" aria-pressed="${i === S.active}" data-mode="${i}">${svg(MODE_ICONS[m.icon] || "star")}${esc(m.name)}</button>`).join("")}</div></section>`;
+function volume() {
+  const v = val("volume") ?? 0, arc = (to) => { const a = ((135 + 2.7 * to) * Math.PI) / 180; return `M28.500 127.500A70 70 0 ${to > 66.6 ? 1 : 0} 1 ${(78 + 70 * Math.cos(a)).toFixed(1)} ${(78 + 70 * Math.sin(a)).toFixed(1)}`; };
+  return `<section class="volume" aria-label="Volume">${key("minus", "Quieter", 'data-step="volume" data-by="-2"')}<div class="dial"><svg aria-hidden="true" width="156" height="146" viewBox="0 0 156 146"><path d="${arc(100)}" stroke="var(--track)"/>${v ? `<path d="${arc(v)}" stroke="var(--on)"/>` : ""}</svg><p><b>${val("volume") ?? "–"}</b>Volume</p></div>${key("plus", "Louder", 'data-step="volume" data-by="2"')}</section>`;
 }
 
 function notes(v) {
@@ -244,10 +299,10 @@ function notes(v) {
   if (lost > 2) note("No connection to the controller. Is this phone on the same Wi-Fi?", "", "bad");
   if (problem) note(esc(problem), '<button data-do="ok">OK</button>', "bad");
   if (v === "wifi" || v === "update" || v === "links") return out.join("");
-  if (S.safe) note("The USB side is switched off, because the controller crashed three times in a row. A problem report is under More.", '<button data-do="restart">Try again</button>', "bad");
+  if (S.safe) note("The USB side is switched off, because the controller crashed three times in a row. A problem report is under Settings.", '<button data-do="restart">Try again</button>', "bad");
   else if (S.card === "absent") note("The sound card is not connected. Check its cable and its power.");
   else if (S.card === "silent") note("The sound card does not answer. Take its power away for 30 seconds.", "", "bad");
-  else if (S.card === "unknown") note(`This device (${esc(S.usb)}) cannot be controlled yet. The problem report under More contains what is needed to add it.`);
+  else if (S.card === "unknown") note(`This device (${esc(S.usb)}) cannot be controlled yet. The problem report under Settings contains what is needed to add it.`);
   if (val("direct") && ["eq", "fx", "modes"].includes(v)) note("Direct Mode is on: the sound goes past all effects.", '<button data-set="direct" data-to="0">Switch it off</button>');
   return out.join("");
 }
@@ -256,18 +311,22 @@ const VIEWS = {
   home() {
     if (edit) {
       const rest = Object.keys(CARDS).map(Number).filter((n) => !S.home.includes(n) && there(CARDS[n]));
-      const line = (n, keys) => `<section class="card"><div class="row">${title(info(CARDS[n]))}${keys}</div></section>`;
-      return S.home.map((n, i) => line(n, key("up", "Move up", `data-up="${i}"`) + key("minus", "Remove from Home", `data-drop="${i}"`, "remove"))).join("") +
-        (rest.length ? "<h2>Add to Home</h2>" : "") + rest.map((n) => line(n, key("plus", "Add to Home", `data-add="${n}"`, "go"))).join("");
+      const item = (n, keys) => `<section><div class="row">${title(info(CARDS[n]))}${keys}</div></section>`;
+      return (S.home.length ? `<div class="list">${S.home.map((n, i) => item(n, key("up", "Move up", `data-up="${i}"`) + key("minus", "Remove from Home", `data-drop="${i}"`, "remove"))).join("")}</div>` : "") +
+        (rest.length ? `<div class="group"><div class="head"><h2>Add to Home</h2></div><div class="list">${rest.map((n) => item(n, key("plus", "Add to Home", `data-add="${n}"`, "go"))).join("")}</div></div>` : "");
     }
-    const scout = val("scout"), direct = val("direct"), out = val("output");
-    const device = `<svg class="device" role="img" aria-label="${esc(S.model)}" width="180" height="104" viewBox="0 0 180 104"><rect x="6" y="8" width="168" height="88" rx="14" fill="#08090a" stroke="#3a3d45"/><circle cx="48" cy="46" r="24" fill="#22252b" stroke="#50545d"/><path d="M48 28v9" stroke="#ff9142" stroke-width="3"/><circle cx="128" cy="46" r="28" fill="#22252b" stroke="#50545d"/><path d="M142 28l-6 7" stroke="#ff9142" stroke-width="3"/><circle cx="72" cy="82" r="4" fill="${scout ? "#5aa2ff" : direct ? "#3a3d45" : "#fff"}"/><circle cx="88" cy="82" r="4" fill="${direct ? "#6fe08f" : "#3a3d45"}"/><circle cx="104" cy="82" r="4" fill="${out === 1 ? "#fff" : "#3a3d45"}"/></svg>`;
-    return device + `<div class="grid two">${pill("Headphones", out === 1, 'data-set="output" data-to="1"')}${pill("Speakers", out === 0, 'data-set="output" data-to="0"')}</div>` +
-      S.home.map((n) => (CARDS[n] ? card(CARDS[n], "home") : "")).join("");
+    const out = val("output"), side = (name, icon, n) => `<button aria-pressed="${out === n}" data-set="output" data-to="${n}">${svg(icon, 22)}${name}</button>`;
+    let html = (has("volume") ? volume() : "") + `<div class="pair">${side("Headphones", "phones", 1)}${side("Speakers", "speaker", 0)}</div>`, run = [];
+    for (const id of S.home.map((n) => CARDS[n]).concat("modes")) {  // neighbours share one list; the last "modes" only ends it
+      if (id !== "modes") { run.push(id); continue; }
+      html += list(run.filter(Boolean), "home");
+      run = [];
+      if (S.home.includes(1) && !html.includes("data-mode")) html += modes();
+    }
+    return html;
   },
   more() {
-    return "<h2>Sound</h2>" + ["modes", "eq", "fx", "direct", "scout"].map((id) => card(id)).join("") + "<h2>Device</h2>" + ["dolby", "logo", "links", "wifi", "update"].map((id) => card(id)).join("") +
-      `<a class="wide" href="/api/report" download="sound-blaster-report.txt">${svg("report")}&nbsp; Problem report</a>`;
+    return list(["wifi", "links", "logo", "update"]) + `<div class="list"><section><div class="row"><a class="name" href="/api/report" download="sound-blaster-report.txt">${svg("report", 26)}<span><b>Problem report</b><small>For when something is wrong</small></span></a></div></section></div>`;
   },
   modes() {
     const on = S.active >= 0, one = on && S.modes[S.active];
@@ -278,19 +337,17 @@ const VIEWS = {
           : `<form data-form="name"><label>Name<input type="text" id="name" maxlength="20" autocomplete="off" value="${esc(naming)}"></label><div class="grid two" style="margin-top:12px"><button type="button" data-do="unname">Cancel</button><button class="go">Rename</button></div></form>`) + "</section>");
   },
   eq() {
-    const band = (i) => {
-      const db = Math.round((val("band" + i) ?? 0) / 10), n = `data-step="band${i}"`;
-      return `<div>${key("plus", HZ[i] + " hertz, 1 decibel more", n + ' data-by="10"')}<b>${signed(db)}</b><div class="curve"><i style="top:${db > 0 ? 45 - 3.75 * db : 45}px;height:${Math.abs(db) * 3.75 + 6}px"></i></div><span>${HZ[i]}</span>${key("minus", HZ[i] + " hertz, 1 decibel less", n + ' data-by="-10"')}</div>`;
-    };
-    const now = curveName(), all = HZ.map((_, i) => i);
-    return `<section class="card"><div class="row">${title(info("eq"))}${toggle("Equalizer", "eq_on")}</div>${refused("eq_on", ...all.map((i) => "band" + i))}</section>` +
-      `<section class="card ${val("eq_on") ? "" : "off"}"><div class="eq">${all.slice(0, 5).map(band).join("")}</div><div class="eq">${all.slice(5).map(band).join("")}</div>` +
-      `<div class="grid four">${Object.keys(CURVES).map((n) => pill(n, n === now, `data-curve="${n}"`)).join("")}</div></section>`;
+    const now = bands(), name = curveName(), ready = { ...CURVES }, own = myCurve();
+    if (own) ready.Mine = own;
+    const db = now[band], y = (x) => 100 - (x / 12) * 88, path = line(now, 100, 200, y);
+    return `<section class="group"><div class="head"><h2>Ready curves</h2></div><div class="grid four">${Object.keys(ready).map((n) =>
+      `<button class="curve" aria-pressed="${n === name}" data-curve="${n}">${sketch(ready[n])}${n}</button>`).join("")}</div></section>` +
+      `<section class="card ${val("eq_on") ? "" : "off"}"><div class="graph"><svg aria-hidden="true" viewBox="0 0 100 200" preserveAspectRatio="none"><path d="M0 12H100M0 100H100M0 188H100" stroke="var(--line)" vector-effect="non-scaling-stroke"/><path d="${path}L95 100L5 100Z" fill="var(--on)" fill-opacity=".16" stroke="none"/><path d="${path}" stroke="var(--on)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>` +
+      now.map((x, i) => `<div id="b${i}" role="slider" tabindex="0" aria-label="${HZ[i]} hertz" aria-orientation="vertical" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="${x}" aria-current="${i === band}" data-drag="band${i}"><b>${signed(x)}</b><u style="top:${40 + y(x)}px"></u><span>${HZ[i]}</span></div>`).join("") + "</div>" +
+      `<div class="fine">${key("minus", "1 decibel less", `data-step="band${band}" data-by="-10"`)}<p><b>${signed(db)} dB</b>${HZ[band].replace("k", " k")}${HZ[band].includes("k") ? "Hz" : " Hz"}</p>${key("plus", "1 decibel more", `data-step="band${band}" data-by="10"`)}</div>${refused("eq_on", ...now.map((_, i) => "band" + i))}</section>`;
   },
   fx() {
-    return fxs().map(([id, name]) => `<section class="card ${val(id + "_on") ? "" : "off"}"><div class="row"><b style="flex:1;font-size:18px">${name}</b>${toggle(name, id + "_on")}</div>` +
-      `<div class="row">${key("minus", name + ": less", `data-step="${id}" data-by="-5"`)}<div class="bar"><i style="width:${val(id) ?? 0}%"></i></div><span class="num">${val(id) ?? "–"}</span>${key("plus", name + ": more", `data-step="${id}" data-by="5"`)}</div>` +
-      (id === "smart" ? choices("smart_mode", ["Normal", "Loud", "Night"]) : "") + refused(id, id + "_on") + "</section>").join("");
+    return list(FX.map((f) => f[0])) + list(["scout", "direct", "dolby"]);
   },
   links() {
     const base = S.wifi.ip ? "http://" + S.wifi.ip : location.origin;
@@ -345,25 +402,26 @@ function draw() {
     put("main", `<div class="note" role="status">${lost ? "No connection to the controller. Is this phone on the same Wi-Fi?" : "One moment…"}</div>`);
     return;
   }
-  const v = view(), sub = v !== "home" && v !== "more", editing = v === "home" && edit;
+  const v = view(), sub = v in TAB_OF, editing = v === "home" && edit, tab = TAB_OF[v] || v;
   document.title = S.model;
-  put("head", (sub ? key("back", "Back", 'data-do="back"', "plain back") : "") + `<h1>${esc(editing ? "Edit Home" : TITLES[v] || S.model)}</h1>` + (v === "home" ? `<button class="${edit ? "go" : ""}" data-do="edit">${edit ? "Done" : "Edit"}</button>` : ""));
+  put("head", (sub ? key("back", "Back", 'data-do="back"', "plain back") : "") + `<h1>${esc(editing ? "Edit Home" : TITLES[v] || S.model)}</h1>` +
+    (v === "home" ? `<button class="${edit ? "go" : "text"}" data-do="edit">${edit ? "Done" : "Edit"}</button>` : v === "eq" && has("eq_on") ? toggle("Equalizer", "eq_on") : ""));
   put("main", notes(v) + VIEWS[v]());
-  const volume = v === "home" && !edit && has("volume") ? `<div class="volume">${key("minus", "Quieter", 'data-step="volume" data-by="-2"')}${svg("sound")}<div class="bar"><i style="width:${val("volume") ?? 0}%"></i></div><span class="num">${val("volume") ?? "–"}</span>${key("plus", "Louder", 'data-step="volume" data-by="2"')}</div>` : "";
-  put("foot", volume + `<nav>${[["home", "Home"], ["more", "More"]].map(([id, t]) => `<button data-go="${id}" ${(v === "home") === (id === "home") ? 'aria-current="page"' : ""}>${svg(id)}${t}</button>`).join("")}</nav>`);
+  put("foot", `<nav>${TABS.map(([id, t, icon]) => `<button data-go="${id}" ${tab === id ? 'aria-current="page"' : ""}>${svg(icon)}${t}</button>`).join("")}</nav>`);
 }
 
 // --- what the fingers do
 
-const LIMITS = { volume: [0, 100] };
-function step(n, by) {
-  const from = val(n);
-  if (from == null) return;
-  const [lo, hi] = n.startsWith("band") ? [-120, 120] : LIMITS[n] || [0, 100], to = Math.max(lo, Math.min(hi, from + by));
-  const more = {};
+const limits = (n) => (n.startsWith("band") ? [-120, 120, 10] : [0, 100, 5]);
+function change(n, to) {
+  const [lo, hi] = limits(n), more = {};
+  to = Math.max(lo, Math.min(hi, to));
   if (n.startsWith("band") && !val("eq_on")) more.eq_on = 1;
   if (has(n + "_on") && !val(n + "_on")) more[n + "_on"] = 1;
-  if (to !== from || Object.keys(more).length) set({ [n]: to, ...more });
+  if (to !== val(n) || Object.keys(more).length) set({ [n]: to, ...more });
+}
+function step(n, by) {
+  if (val(n) != null) change(n, val(n) + by);
 }
 function home(list) {
   S.home = list;
@@ -387,7 +445,7 @@ async function look(again) {
 
 const DO = {
   edit() { edit = !edit; scrollTo(0, 0); },
-  back() { history.length > 1 ? history.back() : (location.hash = "more"); },
+  back() { history.length > 1 ? history.back() : (location.hash = TAB_OF[view()] || "home"); },
   ok() { problem = ""; },
   new() { act("/api/mode?op=new&name=" + encodeURIComponent("Mode " + (S.modes.length + 1))); },
   save() { act(`/api/mode?op=save&i=${S.active}`); },
@@ -406,14 +464,42 @@ const DO = {
 
 let held = null;
 function release() { clearTimeout(held); held = null; }
-addEventListener("pointerup", release);
-addEventListener("pointercancel", release);
-addEventListener("pointerdown", (e) => {  // holding − or + repeats
-  const b = e.target.closest("[data-step]");
-  if (!b || e.button) return;
+// A finger moves a level by as much as it moved itself: touching a level never makes it jump.
+function letGo() { release(); drag = null; }
+addEventListener("pointerup", letGo);
+addEventListener("pointercancel", letGo);
+addEventListener("pointerdown", (e) => {
+  if (e.button) return;
+  const s = e.target.closest("[data-drag]");
+  if (s) {
+    const n = s.dataset.drag, up = n.startsWith("band");
+    if (up) band = +n.slice(4);
+    if (val(n) != null) drag = { n, up, id: e.pointerId, x: e.clientX, y: e.clientY, from: val(n), size: up ? 176 : s.clientWidth - 26, moved: false };
+    document.getElementById("main").setPointerCapture(e.pointerId);  // the touched piece is drawn anew while it moves
+    draw();
+    return;
+  }
+  const b = e.target.closest("[data-step]");  // holding − or + repeats
+  if (!b) return;
   const { step: n, by } = b.dataset, again = () => { step(n, +by); held = setTimeout(again, 120); };
   release();
   held = setTimeout(again, 500);
+});
+addEventListener("pointermove", (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const by = drag.up ? drag.y - e.clientY : e.clientX - drag.x, [lo, hi, unit] = limits(drag.n);
+  if (!drag.moved && Math.abs(by) < 6) return;
+  drag.moved = true;
+  change(drag.n, drag.from + Math.round(((by / drag.size) * (hi - lo)) / unit) * unit);
+});
+addEventListener("keydown", (e) => {
+  const s = e.target.closest && e.target.closest("[data-drag]"), way = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+  if (!s || !way) return;
+  const n = s.dataset.drag;
+  if (n.startsWith("band")) band = +n.slice(4);
+  e.preventDefault();
+  step(n, way * limits(n)[2]);
+  draw();
 });
 addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -426,7 +512,7 @@ addEventListener("click", (e) => {
   else if (d.flip) set({ [d.flip]: val(d.flip) ? 0 : 1 });
   else if (d.set) set({ [d.set]: +d.to });
   else if (d.mode) naming = null, act("/api/mode?op=use&i=" + d.mode);
-  else if (d.curve) set({ eq_on: 1, ...Object.fromEntries(CURVES[d.curve].map((x, i) => ["band" + i, x * 10])) });
+  else if (d.curve) set({ eq_on: 1, ...Object.fromEntries((CURVES[d.curve] || myCurve()).map((x, i) => ["band" + i, x * 10])) });
   else if (d.up) { const l = [...S.home], i = +d.up; if (i) [l[i - 1], l[i]] = [l[i], l[i - 1]], home(l); }
   else if (d.drop) home(S.home.filter((_, i) => i !== +d.drop));
   else if (d.add) home([...S.home, +d.add]);
