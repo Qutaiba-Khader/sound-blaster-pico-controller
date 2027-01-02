@@ -93,7 +93,7 @@ int profiles_find(const sb_profiles *p, const char *name) {
 }
 
 // Cuts at a whole UTF-8 character and drops control characters.
-static bool set_name(sb_profile *f, const char *name) {
+bool profile_name(char to[PROFILE_NAME + 1], const char *name) {
   char out[PROFILE_NAME + 1];
   size_t n = 0;
   while (*name == ' ') name++;
@@ -104,12 +104,8 @@ static bool set_name(sb_profile *f, const char *name) {
   while (n && out[n - 1] == ' ') n--;
   if (!n) return false;
   out[n] = 0;
-  memcpy(f->name, out, n + 1);
+  memcpy(to, out, n + 1);
   return true;
-}
-
-bool profiles_rename(sb_profiles *p, int i, const char *name) {
-  return i >= 0 && i < p->count && set_name(&p->item[i], name);
 }
 
 int profiles_add(sb_profiles *p, const sb_profile *from, const char *name) {
@@ -117,16 +113,25 @@ int profiles_add(sb_profiles *p, const sb_profile *from, const char *name) {
   sb_profile *f = &p->item[p->count];
   *f = *from;
   f->icon = ICON_OWN;
-  if (!name || !set_name(f, name)) snprintf(f->name, sizeof f->name, "Mode %d", p->count + 1);
+  if (!name || !profile_name(f->name, name)) snprintf(f->name, sizeof f->name, "Mode %d", p->count + 1);
   p->active = p->count++;
   return p->active;
 }
 
 bool profiles_remove(sb_profiles *p, int i) {
-  if (i < 0 || i >= p->count || p->count < 2) return false;
+  if (i < 0 || i >= p->count || p->item[i].icon != ICON_OWN) return false;
   memmove(&p->item[i], &p->item[i + 1], sizeof *p->item * (size_t)(p->count - i - 1));
   p->count--;
   if (p->active == i) p->active = p->count;
   else if (p->active > i) p->active--;
   return true;
+}
+
+void profiles_insert(sb_profiles *p, int i, const sb_profile *from) {
+  if (p->count >= PROFILE_MAX) return;
+  if (i > p->count) i = p->count;
+  if (p->active >= i) p->active++;
+  memmove(&p->item[i + 1], &p->item[i], sizeof *p->item * (size_t)(p->count - i));
+  p->item[i] = *from;
+  p->count++;
 }

@@ -35,6 +35,8 @@ typedef struct {
   bool restart;
   uint32_t restart_at;
   // internal
+  sb_profile bin[PROFILE_MAX];  // removed sound modes, the last one on top, until the power goes
+  uint8_t bin_at[PROFILE_MAX], binned;
   bool dirty, reached, on_trial;
   uint32_t dirty_at, started;
 } sb_app;

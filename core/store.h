@@ -4,11 +4,8 @@
 #include "profiles.h"
 
 #define STORE_SECTOR 4096
-#define HOME_MAX 16
-
-// The cards the Home page can show; the numbers are stored, so never renumber them.
-enum { HOME_MODES = 1, HOME_EQ, HOME_SCOUT, HOME_DIRECT, HOME_BASS, HOME_SURROUND, HOME_CRYSTALIZER, HOME_SMART,
-       HOME_DIALOG, HOME_DOLBY, HOME_LOGO, HOME_LAST = HOME_LOGO };
+#define PRESET_MAX 12
+#define NEVER 255
 
 typedef struct {
   char ssid[33], pass[65];
@@ -17,7 +14,9 @@ typedef struct {
 typedef struct {
   sb_network wifi, wifi_before;  // empty ssid = none
   sb_profiles profiles;
-  uint8_t home[HOME_MAX], home_count;  // the cards on the Home page, in order
+  sb_preset preset[PRESET_MAX];
+  uint8_t presets;
+  uint8_t dolby, scout;  // the last choice, because the card cannot be asked for it; NEVER = none was made
 } sb_settings;
 
 typedef struct {

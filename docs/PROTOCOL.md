@@ -199,6 +199,9 @@ writing `0x00 = 0` does not switch all effects off.
 [A] `HANDOFF.md:96-98`; [C] allows exactly these three frames (`start.py:535-556`). 2/3. ACK
 `5a 02 0a 12 00`, refusal `5a 92 …`.
 
+On a real G8 (2 January 2027) the card accepted 2.0 and then reported it by itself: `5a 11 08 01 00 97 02 00 00 00 40`. Asking for it
+(`5a 11 03 01 97 02`) is in none of the sources and was not tried; the firmware keeps the last choice and sends it at each start.
+
 ## 4. Device switches (type `0x39`)
 
 ### 4.1 Write

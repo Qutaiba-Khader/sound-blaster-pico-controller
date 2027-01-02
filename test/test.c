@@ -405,22 +405,27 @@ static void t_names(void) {
   profiles_defaults(&p);
   CHECK(profiles_find(&p, "movies") == 0 && profiles_find(&p, "no-effects") == 4 && profiles_find(&p, "NoEffects") == 4);
   CHECK(profiles_find(&p, "2") == 1 && profiles_find(&p, "0") == -1 && profiles_find(&p, "99") == -1 && profiles_find(&p, "") == -1);
-  CHECK(profiles_rename(&p, 0, "  أفلام  ") && !strcmp(p.item[0].name, "أفلام"));
-  CHECK(profiles_rename(&p, 0, "ليلة الأفلام الطويلة جدا") && strlen(p.item[0].name) <= PROFILE_NAME);
-  CHECK((p.item[0].name[strlen(p.item[0].name) - 1] & 0xc0) == 0x80 && !profiles_rename(&p, 0, "   ") && !profiles_rename(&p, 9, "x"));
+  char name[PROFILE_NAME + 1];
+  CHECK(profile_name(name, "  أفلام  ") && !strcmp(name, "أفلام"));
+  CHECK(profile_name(name, "ليلة الأفلام الطويلة جدا") && strlen(name) <= PROFILE_NAME);
+  CHECK((name[strlen(name) - 1] & 0xc0) == 0x80 && !profile_name(name, "   "));
   sb_profile f = p.item[1];
   int n = 0;
   while (profiles_add(&p, &f, NULL) >= 0) n++;
   CHECK(p.count == PROFILE_MAX && n == PROFILE_MAX - 5 && p.active == PROFILE_MAX - 1);
-  CHECK(profiles_remove(&p, 0) && p.active == PROFILE_MAX - 2);
-  while (profiles_remove(&p, 0)) {}
-  CHECK(p.count == 1);
+  for (int i = 0; i < 5; i++) CHECK(!profiles_remove(&p, i));  // the built-in ones stay
+  f = p.item[6];
+  CHECK(profiles_remove(&p, 6) && p.active == PROFILE_MAX - 2);
+  profiles_insert(&p, 6, &f);
+  CHECK(p.count == PROFILE_MAX && p.active == PROFILE_MAX - 1 && !memcmp(&p.item[6], &f, sizeof f));
+  while (profiles_remove(&p, 5)) {}
+  CHECK(p.count == 5 && p.active == 5);
 }
 static void t_store(void) {
   sb_settings s, r;
   power = -1;
   memset(flash_mem, 0xff, sizeof flash_mem);
-  CHECK(!store_load(&settings_flash, &s) && s.profiles.count == 5 && s.home_count == 3);
+  CHECK(!store_load(&settings_flash, &s) && s.profiles.count == 5 && !s.presets && s.dolby == DOLBY_NORMAL && s.scout == NEVER);
   strcpy(s.wifi.ssid, "home");
   for (int i = 0; i < 40; i++) {
     s.profiles.item[0].level[0] = (uint8_t)i;
@@ -442,7 +447,8 @@ static void t_store(void) {
   memset(&s.wifi, 'x', sizeof s.wifi);
   s.wifi.ssid[32] = s.wifi.pass[64] = 0;
   while (profiles_add(&s.profiles, &s.profiles.item[0], "Twenty letters long!") >= 0) {}
-  s.home_count = HOME_MAX;
+  for (s.presets = 0; s.presets < PRESET_MAX; s.presets++) s.preset[s.presets] = (sb_preset){"Twenty letters long!", {120, -120}};
+  s.dolby = DOLBY_NIGHT, s.scout = 1;
   CHECK(store_save(&settings_flash, &s) && store_load(&settings_flash, &r) && !memcmp(&s, &r, sizeof s));
 }
 
@@ -741,19 +747,57 @@ static void t_web(void) {
   CHECK(out.status == 403);
   DO("/api/mode?op=new&name=%D9%84%D9%8A%D9%84%22+x");
   CHECK(out.status == 200 && app.set.profiles.count == 6 && !strcmp(app.set.profiles.item[5].name, "ليل\" x"));
-  DO("/api/mode?op=rename&i=5&name=Night");
-  DO("/api/home?cards=1,5,8");
-  CHECK(out.status == 200 && app.set.home_count == 3 && app.set.home[1] == 5);
-  DO("/api/home?cards=1,1");
+  DO("/api/mode?op=delete&i=0");
+  CHECK(out.status == 400 && app.set.profiles.count == 6);
+  sb_profile own = app.set.profiles.item[5];
+  DO("/api/mode?op=new&name=Night");
+  DO("/api/mode?op=delete&i=5");
+  CHECK(out.status == 200 && app.set.profiles.count == 6 && app.set.profiles.active == 5);
+  DO("/api/mode?op=restore");
+  CHECK(out.status == 200 && app.set.profiles.active == 6 && !memcmp(&app.set.profiles.item[5], &own, sizeof own));
+  DO("/api/mode?op=restore");
   CHECK(out.status == 400);
-  DO("/api/home?cards=99");
+  for (int i = 0; i < 20; i++) {  // more than the bin holds
+    DO("/api/mode?op=new&name=x");
+    DO("/api/mode?op=delete&i=7");
+  }
+  CHECK(app.binned == PROFILE_MAX);
+  DO("/api/mode?op=use&i=-1");
+  CHECK(out.status == 200 && app.set.profiles.active == 7);
+  DO("/api/mode?op=use&i=-2");
   CHECK(out.status == 400);
+  DO("/api/preset?op=new&name=Mine&bands=10,20,30,-40,5,0,0,0,120,-120");
+  CHECK(out.status == 200 && app.set.presets == 1 && app.set.preset[0].band[3] == -40 && app.set.preset[0].band[9] == -120);
+  DO("/api/preset?op=new&name=Mine&bands=10,20");
+  CHECK(out.status == 400);
+  DO("/api/preset?op=new&name=Mine&bands=10,20,30,-40,5,0,0,0,120,-120,1");
+  CHECK(out.status == 400);
+  DO("/api/preset?op=new&name=Mine&bands=10,20,30,-40,5,0,0,0,120,121");
+  CHECK(out.status == 400);
+  DO("/api/preset?op=new&name=+&bands=10,20,30,-40,5,0,0,0,120,-120");
+  CHECK(out.status == 400);
+  while (out.status != 409) DO("/api/preset?op=new&name=More&bands=0,0,0,0,0,0,0,0,0,0");
+  CHECK(app.set.presets == PRESET_MAX);
+  ASK("GET /api/state");
+  CHECK(out.len < BODY_MAX - 1000);
+  while (app.set.presets > 1) DO("/api/preset?op=delete&i=1");
+  DO("/api/preset?op=delete&i=1");
+  CHECK(out.status == 400 && !strcmp(app.set.preset[0].name, "Mine"));
   ASK("GET /api/state");
   CHECK(out.status == 200 && strstr(out.body, "\"card\":\"ready\"") && strstr(out.body, "{\"name\":\"Night\",\"icon\":0}"));
-  CHECK(strstr(out.body, "\"home\":[1,5,8]") && strstr(out.body, "\"band0\":-35") && out.len < 2500);
+  CHECK(strstr(out.body, "\"presets\":[{\"name\":\"Mine\",\"bands\":[10,20,30,-40,5,0,0,0,120,-120]}]") && strstr(out.body, "\"band0\":-35") && out.len < 2500);
   app_run(3000);
   sb_settings s;
-  CHECK(store_load(&settings_flash, &s) && s.profiles.count == 6 && s.home[1] == 5);
+  CHECK(store_load(&settings_flash, &s) && s.profiles.count == 7 && s.presets == 1 && s.dolby == DOLBY_NORMAL && s.scout == 1);
+  // the two choices the card cannot be asked for come back after a restart, and are told to the card again
+  DO("/api/set?dolby=2");
+  app_run(3000);
+  card.scout = 0;
+  app_init(&app, &card.port, &settings_flash, &boot_flash, &rec, now);
+  fake_plug(&card, now);
+  app_run(3000);
+  int16_t v;
+  CHECK(ctl_value(&app.ctl, S_DOLBY, &v) && v == DOLBY_NIGHT && ctl_value(&app.ctl, S_SCOUT, &v) && v == 1 && card.scout == 1);
   // hotspot: a phone looking for the internet is sent to the page
   ask_host("GET /generate_204", "Host: connectivitycheck.gstatic.com\r\n", true);
   CHECK(out.status == 302 && !strcmp(out.location, "http://" HOTSPOT_IP_TEXT "/"));

@@ -26,8 +26,23 @@ static void changed(sb_app *a, uint32_t now) {
   a->ctl.revision++;
 }
 
+// The card cannot be asked for these two. What was chosen last is kept here and told to the card each time it starts, so
+// that the page shows what is really set.
+static void keep(sb_app *a, int i, uint8_t *kept, uint32_t now) {
+  sb_ctl *c = &a->ctl;
+  int16_t v, direct;
+  if (c->state != CARD_READY || !ctl_has(c, i) || c->row[i].want || c->row[i].refused) return;
+  if (ctl_value(c, i, &v)) {
+    if (v != *kept) *kept = (uint8_t)v, changed(a, now);
+  } else if (*kept != NEVER && !(i == S_SCOUT && ctl_value(c, S_DIRECT, &direct) && direct)) {
+    ctl_want(c, i, *kept, PAGE_MS, now);
+  }
+}
+
 void app_tick(sb_app *a, uint32_t now) {
   ctl_tick(&a->ctl, now);
+  keep(a, S_DOLBY, &a->set.dolby, now);
+  keep(a, S_SCOUT, &a->set.scout, now);
   // An update that nobody has reached within five minutes does not work: start again, and the bootloader counts.
   if (!a->reached && a->on_trial && now - a->started >= TRIAL_MS && !a->restart) a->restart = true, a->restart_at = now;
   // A flash write stops everything for a moment, so it waits for a quiet one, but not for ever.
@@ -99,9 +114,15 @@ static void state(sb_app *a, sb_response *o, uint32_t now) {
     add_text(o, a->set.profiles.item[i].name);
     add(o, ",\"icon\":%d}", a->set.profiles.item[i].icon);
   }
-  add(o, "],\"active\":%d,\"changed\":%s,\"home\":[", a->set.profiles.active < a->set.profiles.count ? a->set.profiles.active : -1,
+  add(o, "],\"active\":%d,\"changed\":%s,\"presets\":[", a->set.profiles.active < a->set.profiles.count ? a->set.profiles.active : -1,
       profiles_changed(&a->set.profiles, c) ? "true" : "false");
-  for (int i = 0; i < a->set.home_count; i++) add(o, "%s%d", i ? "," : "", a->set.home[i]);
+  for (int i = 0; i < a->set.presets; i++) {
+    add(o, "%s{\"name\":", i ? "," : "");
+    add_text(o, a->set.preset[i].name);
+    add(o, ",\"bands\":[");
+    for (int b = 0; b < BANDS; b++) add(o, "%s%d", b ? "," : "", a->set.preset[i].band[b]);
+    add(o, "]}");
+  }
   static const char *const wifi[] = {"hotspot", "joining", "online"};
   add(o, "],\"wifi\":{\"state\":\"%s\",\"name\":", wifi[a->wifi.state]);
   add_text(o, a->wifi.state == WIFI_HOTSPOT ? "" : a->wifi.target.ssid);
@@ -224,56 +245,74 @@ static void mode_request(sb_app *a, char *q, sb_response *o, uint32_t now) {
     if (!strcmp(name, "i")) i = atoi(value);
   }
   bool ok = false;
-  if (!strcmp(op, "use")) {
-    ok = i >= 0 && i < p->count;
-    if (ok) profiles_apply(p, i, &a->ctl, now);
-  } else if (!strcmp(op, "save") || !strcmp(op, "new")) {
+  if (!strcmp(op, "use")) {  // -1: none
+    ok = i >= -1 && i < p->count;
+    if (i == -1) p->active = p->count;
+    else if (ok) profiles_apply(p, i, &a->ctl, now);
+  } else if (!strcmp(op, "new")) {  // always a new one: nothing is written over
     if (!profiles_capture(&a->ctl, &now_playing)) {
       reply(o, 409, "The card's values are not known yet.");
       return;
     }
-    if (op[0] == 'n') {
-      ok = profiles_add(p, &now_playing, text) >= 0;
-      if (!ok) {
-        reply(o, 409, "The list is full.");
-        return;
-      }
-    } else if (i >= 0 && i < p->count) {
-      memcpy(now_playing.name, p->item[i].name, sizeof now_playing.name);
-      now_playing.icon = p->item[i].icon;
-      p->item[i] = now_playing;
-      p->active = (uint8_t)i;
-      ok = true;
+    ok = profiles_add(p, &now_playing, text) >= 0;
+    if (!ok) {
+      reply(o, 409, "The list is full.");
+      return;
     }
-  } else if (!strcmp(op, "rename")) {
-    ok = text && profiles_rename(p, i, text);
-  } else if (!strcmp(op, "delete")) {
+  } else if (!strcmp(op, "delete") && i >= 0 && i < p->count) {
+    sb_profile gone = p->item[i];
     ok = profiles_remove(p, i);
+    if (ok) {
+      if (a->binned == PROFILE_MAX) {
+        memmove(a->bin, a->bin + 1, sizeof a->bin - sizeof *a->bin);
+        memmove(a->bin_at, a->bin_at + 1, sizeof a->bin_at - 1);
+        a->binned--;
+      }
+      a->bin_at[a->binned] = (uint8_t)i;
+      a->bin[a->binned++] = gone;
+    }
+  } else if (!strcmp(op, "restore") && a->binned && p->count < PROFILE_MAX) {
+    a->binned--;
+    profiles_insert(p, a->bin_at[a->binned], &a->bin[a->binned]);
+    ok = true;
   }
   if (ok) changed(a, now);
   else reply(o, 400, "That did not work.");
 }
 
-static void home_request(sb_app *a, char *q, sb_response *o, uint32_t now) {
+static void preset_request(sb_app *a, char *q, sb_response *o, uint32_t now) {
   char *name, *value;
-  uint8_t list[HOME_MAX], n = 0;
-  uint32_t seen = 0;
+  const char *op = "";
+  int i = -1, bands = 0;
+  sb_preset e = {0};
+  bool named = false;
   while (http_arg(&q, &name, &value)) {
-    if (strcmp(name, "cards")) continue;
-    while (*value) {
-      char *end;
-      long id = strtol(value, &end, 10);
-      if (end == value || id < 1 || id > HOME_LAST || n >= HOME_MAX || seen >> id & 1) {
-        reply(o, 400, "That did not work.");
-        return;
-      }
-      seen |= 1u << id;
-      list[n++] = (uint8_t)id;
-      value = *end == ',' ? end + 1 : end;
+    if (!strcmp(name, "op")) op = value;
+    if (!strcmp(name, "name")) named = profile_name(e.name, value);
+    if (!strcmp(name, "i")) i = atoi(value);
+    if (strcmp(name, "bands")) continue;
+    for (char *end; bands <= BANDS; value = end + 1) {
+      long v = strtol(value, &end, 10);
+      if (end == value || v < -120 || v > 120 || bands == BANDS) bands = BANDS + 1;
+      else e.band[bands++] = (int16_t)v;
+      if (*end != ',') break;
     }
   }
-  memcpy(a->set.home, list, n);
-  a->set.home_count = n;
+  uint8_t *n = &a->set.presets;
+  if (!strcmp(op, "new") && named && bands == BANDS) {
+    if (*n >= PRESET_MAX) {
+      reply(o, 409, "The list is full.");
+      return;
+    }
+    a->set.preset[(*n)++] = e;
+  } else if (!strcmp(op, "delete") && i >= 0 && i < *n) {
+    (*n)--;
+    memmove(&a->set.preset[i], &a->set.preset[i + 1], sizeof e * (size_t)(*n - i));
+    memset(&a->set.preset[*n], 0, sizeof e);
+  } else {
+    reply(o, 400, "That did not work.");
+    return;
+  }
   changed(a, now);
 }
 
@@ -347,7 +386,7 @@ void app_request(sb_app *a, http_request *r, bool hotspot, sb_response *o, uint3
   if (!r->ours) reply(o, 403, "Only the device's own page may do this.");
   else if (!strcmp(p, "set")) set_values(a, r->query, o, now);
   else if (!strcmp(p, "mode")) mode_request(a, r->query, o, now);
-  else if (!strcmp(p, "home")) home_request(a, r->query, o, now);
+  else if (!strcmp(p, "preset")) preset_request(a, r->query, o, now);
   else if (!strcmp(p, "scan")) a->scan_wanted = true;
   else if (!strcmp(p, "wifi")) wifi_request(a, r->query, o, now);
   else if (!strcmp(p, "restart")) {

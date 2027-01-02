@@ -10,7 +10,8 @@ typedef struct {
 
 // Records: tag, 16-bit length, bytes. An unknown tag is skipped, a short one leaves the rest at its default, so older and
 // newer firmware can read each other's settings.
-enum { T_WIFI = 1, T_WIFI_BEFORE, T_HOME, T_ACTIVE, T_PROFILE };
+// 3 was the order of the Home page until 0.2.0.
+enum { T_WIFI = 1, T_WIFI_BEFORE, T_ACTIVE = 4, T_PROFILE, T_PRESET, T_DOLBY, T_SCOUT };
 
 static uint8_t block[STORE_SECTOR];  // one writer, one loop: no need for two
 
@@ -27,9 +28,8 @@ uint32_t sb_crc32(uint32_t crc, const void *data, size_t len) {
 void settings_defaults(sb_settings *s) {
   memset(s, 0, sizeof *s);
   profiles_defaults(&s->profiles);
-  static const uint8_t home[] = {HOME_MODES, HOME_EQ, HOME_SCOUT};
-  memcpy(s->home, home, sizeof home);
-  s->home_count = sizeof home;
+  s->dolby = DOLBY_NORMAL;
+  s->scout = NEVER;
 }
 
 static uint32_t crc_of(const head *h, const uint8_t *data) {
@@ -68,9 +68,12 @@ bool store_load(const sb_flash *f, sb_settings *s) {
     if (tag == T_WIFI) TAKE(&s->wifi);
     if (tag == T_WIFI_BEFORE) TAKE(&s->wifi_before);
     if (tag == T_ACTIVE) TAKE(&s->profiles.active);
-    if (tag == T_HOME) {
-      s->home_count = (uint8_t)(len < HOME_MAX ? len : HOME_MAX);
-      memcpy(s->home, p, s->home_count);
+    if (tag == T_DOLBY) TAKE(&s->dolby);
+    if (tag == T_SCOUT) TAKE(&s->scout);
+    if (tag == T_PRESET && s->presets < PRESET_MAX) {
+      sb_preset *e = &s->preset[s->presets++];
+      TAKE(e);
+      e->name[PROFILE_NAME] = 0;
     }
     if (tag == T_PROFILE && profiles < PROFILE_MAX) {
       sb_profile *f2 = &s->profiles.item[profiles++];
@@ -95,8 +98,8 @@ static uint8_t *put(uint8_t *p, uint8_t tag, const void *data, size_t len) {
   return p + 3 + len;
 }
 
-_Static_assert(sizeof(head) + 2 * (3 + sizeof(sb_network)) + 3 + HOME_MAX + 4 + PROFILE_MAX * (3 + sizeof(sb_profile)) <=
-                   STORE_SECTOR, "the settings must fit one sector");
+_Static_assert(sizeof(head) + 2 * (3 + sizeof(sb_network)) + 3 * 4 + PROFILE_MAX * (3 + sizeof(sb_profile)) +
+                   PRESET_MAX * (3 + sizeof(sb_preset)) <= STORE_SECTOR, "the settings must fit one sector");
 
 bool store_save(const sb_flash *f, const sb_settings *s) {
   int at;
@@ -106,9 +109,11 @@ bool store_save(const sb_flash *f, const sb_settings *s) {
   uint8_t *start = block + sizeof h, *p = start;
   p = put(p, T_WIFI, &s->wifi, sizeof s->wifi);
   p = put(p, T_WIFI_BEFORE, &s->wifi_before, sizeof s->wifi_before);
-  p = put(p, T_HOME, s->home, s->home_count);
+  p = put(p, T_DOLBY, &s->dolby, 1);
+  p = put(p, T_SCOUT, &s->scout, 1);
   p = put(p, T_ACTIVE, &s->profiles.active, 1);
   for (int i = 0; i < s->profiles.count; i++) p = put(p, T_PROFILE, &s->profiles.item[i], sizeof(sb_profile));
+  for (int i = 0; i < s->presets; i++) p = put(p, T_PRESET, &s->preset[i], sizeof(sb_preset));
   h.length = (uint32_t)(p - start);
   if (old && old->length == h.length && !memcmp(old + 1, start, h.length)) return true;  // nothing new: spare the flash
   h.crc = crc_of(&h, start);
