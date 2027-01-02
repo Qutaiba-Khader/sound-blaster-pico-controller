@@ -383,10 +383,52 @@ const form = (title, fields, ok) => `<form class="box" role="dialog" aria-modal=
 function open(kind, more = {}) {
   problem = "";
   dlg = { kind, ...more };
+  if (!here().win && !closing) history.pushState({ ...here(), win: 1 }, "");
   draw();
   const f = document.querySelector("#over input");
   if (f) f.focus();
 }
+
+// --- the Back button of the phone
+// An open window has one entry in the browser's history, so Back closes the window and not the page.
+
+const here = () => history.state || {};
+let closing = false;  // closed with a button: its entry is on its way out
+function close() {
+  dlg = null;
+  problem = "";
+  if (here().win && !closing) closing = true, history.back();
+}
+function go(v) {
+  history.pushState({ d: (here().d || 0) + 1 }, "", "#" + v);
+  arrive();
+}
+function arrive() {
+  problem = "";
+  if (view() === "wifi") look(!scan);
+  draw();
+  scrollTo(0, 0);
+}
+// Leaving a window without Cancel keeps what is heard. A changed curve without a name asks for one, once.
+function leave() {
+  const d = dlg;
+  if (d.kind === "curve" && differs(d.before)) DO.curveDone();
+  else if (d.kind === "name" && d.what === "mode") open("modes", { before: d.before });
+  else if (d.kind === "net") close();
+  else DO.done();
+}
+addEventListener("popstate", () => {
+  if (closing) {
+    closing = false;
+    if (dlg) history.pushState({ ...here(), win: 1 }, "");  // the next window was faster
+    return draw();
+  }
+  if (here().win) return dlg ? draw() : history.back();  // Forward, into a window that is gone
+  if (!dlg) return arrive();
+  leave();
+  if (dlg) history.forward();  // still a window there
+  draw();
+});
 
 // --- drawing: only what changed, so that a field keeps its text and a button its press
 
@@ -451,11 +493,11 @@ async function look(again) {
   draw();
 }
 async function join(name, password) {
-  if (await act("/api/wifi?" + new URLSearchParams({ name, password }))) dlg = null, draw();
+  if (await act("/api/wifi?" + new URLSearchParams({ name, password }))) close(), draw();
 }
 
 const DO = {
-  up() { history.length > 1 ? history.back() : (location.hash = UP[view()]); },
+  up() { if (here().d) return history.back(); history.replaceState({}, "", "#" + UP[view()]); arrive(); },
   ok() { problem = ""; },
   undo() { const p = past.pop(); lastMark = {}; if (p) back(p); },
   modes() { open("modes", { before: snap() }); },
@@ -464,13 +506,12 @@ const DO = {
   newMode() { open("name", { what: "mode", before: dlg.before }); },
   cancel() {  // as it was before the window opened
     const d = dlg;
-    dlg = null;
-    problem = "";
+    close();
     if (d.before && differs(d.before)) back(d.before);
   },
   done() {
     if (differs(dlg.before)) push(dlg.before);
-    dlg = null;
+    close();
   },
   curveDone() {  // a curve without a name gets one; it never replaces another
     if (preset()) return DO.done();
@@ -543,14 +584,13 @@ let pressed = null;
 addEventListener("pointerdown", (e) => { pressed = e.target; }, true);
 addEventListener("click", (e) => {
   if (e.target.classList.contains("over") && pressed === e.target) {  // beside the window; a finger that slid there does not count
-    if (dlg.kind === "curve") DO.curveDone();
-    else if (dlg.kind === "modes" || dlg.kind === "presets") DO.cancel();
+    if (!["name", "net"].includes(dlg.kind)) leave();
     return draw();
   }
   const b = e.target.closest("button");
   if (!b || b.disabled || turning) return;
   const d = b.dataset;
-  if (d.go) { location.hash = d.go; return; }
+  if (d.go) return go(d.go);
   if (d.do) DO[d.do]();
   else if (d.step) step(d.step, +d.by);
   else if (d.flip) mark(d.flip), lastMark = {}, set({ [d.flip]: val(d.flip) ? 0 : 1 });
@@ -573,10 +613,10 @@ addEventListener("submit", async (e) => {
   if (!text("text").trim()) return;
   if (d.what === "mode") {
     const name = fresh(text("text"), S.modes);
-    if (await act("/api/mode?op=new&" + new URLSearchParams({ name }))) push(d.before, { madeMode: name }), dlg = null;
+    if (await act("/api/mode?op=new&" + new URLSearchParams({ name }))) push(d.before, { madeMode: name }), close();
   } else {
     const name = fresh(text("text"), [...READY, ...S.presets]);
-    if (await addPreset(name, bands())) push(d.before, { madePreset: name }), dlg = null;
+    if (await addPreset(name, bands())) push(d.before, { madePreset: name }), close();
   }
   draw();
 });
@@ -607,13 +647,6 @@ async function again() {  // the new version counts as good once its page was op
     await sleep(1500);
   }
 }
-addEventListener("hashchange", () => {
-  if (dlg) DO.cancel();
-  problem = "";
-  if (view() === "wifi") look(!scan);
-  draw();
-  scrollTo(0, 0);
-});
 async function tick() {
   if (!document.hidden && !sending && progress === null) {
     await refresh();
@@ -622,8 +655,9 @@ async function tick() {
   setTimeout(tick, 1000);
 }
 (async () => {
+  if (here().win) history.back();  // loaded again while a window was open
   await refresh();
-  if (S && S.wifi.state === "hotspot" && !location.hash) location.hash = "wifi";  // the first thing a new controller needs
+  if (S && S.wifi.state === "hotspot" && !location.hash) go("wifi");  // the first thing a new controller needs
   else if (view() === "wifi") look(true);
   tick();
 })();
