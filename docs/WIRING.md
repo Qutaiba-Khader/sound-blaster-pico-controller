@@ -11,7 +11,7 @@
  TV  -- HDMI (ARC) -->  G8          the sound goes its usual way, not through the Pico
 ```
 
-The same as a drawing, in Arabic: [wiring.png](wiring.png).
+![The same as a drawing](wiring.png)
 
 - A Pico that is a USB *host* does not make 5 V; it has to get them on VBUS (Raspberry Pi Pico W datasheet, "If you are
   using Pico W in USB host mode … you must power Pico W by providing 5 V to the VBUS pin"). The same 5 V then reach the

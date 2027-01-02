@@ -36,6 +36,7 @@ runs on the Pico, in the tests with a clock that jumps, and in the simulator.
 |---|---|
 | `test/run.sh` | the core against the pretend card, with the address and undefined-behaviour checkers on |
 | `test/sim.sh 8081 &` then `test/page.mjs` | the real page in a real browser against the simulator |
+| `test/fuzz.py`, `test/monkey.mjs` | random requests, and random presses on the page, against the simulator |
 | `test/boot.mjs` | the real installation file on an emulated RP2040: first start, update, going back |
 
 The simulator has extra addresses to cause trouble: `/sim/unplug`, `plug`, `knob`, `button`, `deaf`, `wedge`, `heal`, `crashed`.
