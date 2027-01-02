@@ -98,20 +98,20 @@ void wifi_page_served(sb_wifi *w, bool through_hotspot, uint32_t now) {
   if (through_hotspot) {
     w->ap_used = true;
     w->ap_used_at = now;
-  } else if (w->ap_wanted && w->ap_timed && w->state == WIFI_ONLINE && before(now + 15000, w->ap_until)) {
+  } else if (w->ap_wanted && w->ap_timed && !w->ap_button && w->state == WIFI_ONLINE && before(now + 15000, w->ap_until)) {
     w->ap_until = now + 15000;  // the phone has found us on the home network
   }
 }
 
 void wifi_button(sb_wifi *w, uint32_t now) {
-  w->ap_wanted = w->ap_timed = true;
+  w->ap_wanted = w->ap_timed = w->ap_button = true;
   w->ap_until = now + AP_BUTTON_MS;
   w->ap_used = true;  // and leave the radio alone for a while
   w->ap_used_at = now;
 }
 
 wifi_command wifi_next(sb_wifi *w, const sb_settings *s, uint32_t now) {
-  if (w->ap_wanted && w->ap_timed && w->state == WIFI_ONLINE && !before(now, w->ap_until)) w->ap_wanted = w->ap_timed = false;
+  if (w->ap_wanted && w->ap_timed && w->state == WIFI_ONLINE && !before(now, w->ap_until)) w->ap_wanted = w->ap_timed = w->ap_button = false;
   if (w->ap_wanted != w->ap_on) {
     w->ap_on = w->ap_wanted;
     w->ap_used = false;

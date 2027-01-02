@@ -13,7 +13,7 @@ typedef struct {
   bool on_trial, ap_wanted, ap_on, join_now, use_before;
   uint8_t attempts;
   uint32_t deadline, ap_until, ap_used_at;
-  bool ap_timed, ap_used;
+  bool ap_timed, ap_used, ap_button;
   const char *result;  // of the last change, for the page; NULL = nothing to say
 } sb_wifi;
 

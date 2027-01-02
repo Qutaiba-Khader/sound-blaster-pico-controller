@@ -42,8 +42,9 @@ typedef struct {
   uint32_t doubt_until;  // after a lost answer: a late one may look like the answer to the next command
   // start-up and absence
   uint8_t init_step;
-  uint32_t ready_at, absence_until, poll_at;
+  uint32_t ready_at, absence_until, poll_at, again_at;
   uint8_t poll_row, unread, silences;
+  bool replied;  // it has answered a question for one value since it was attached
   bool stalled;  // silent because it refused everything: only taking its power away helps
   // volume
   uac_volume vol;

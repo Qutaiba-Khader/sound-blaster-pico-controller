@@ -7,7 +7,7 @@ app, no cloud.
 It is for a card that gets its sound from somewhere else, such as a TV over HDMI ARC, where no computer is there to run
 Creative's software. The Pico only sends commands: the sound does not go through it.
 
-> **State: 0.4.0.** First run on a real G8 on 2 January 2027: the Pico finds the card, reads its settings and its volume, and
+> **State: 0.4.1.** First run on a real G8 on 2 January 2027: the Pico finds the card, reads its settings and its volume, and
 > updates itself over Wi-Fi. Still open: everything in [What is not proven yet](#what-is-not-proven-yet).
 
 Unofficial. Not made, supported or approved by Creative Technology. "Sound Blaster" is their trademark and is used here
@@ -29,7 +29,7 @@ only to say which device this talks to. Use it at your own risk.
 - Plain links for buttons, for example `http://soundblaster.local/profile/next`, for a remote-control app or a home
   automation system: see [docs/LINKS.md](docs/LINKS.md).
 - Updates from the page, and goes back to the old version by itself if the new one does not work.
-- Changes nothing on the card when it starts.
+- Changes nothing on the card when it starts, except that it repeats your last Dolby and Scout choice (Dolby starts as Normal).
 
 ## What you need
 

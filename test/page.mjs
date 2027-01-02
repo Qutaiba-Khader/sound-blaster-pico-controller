@@ -263,6 +263,48 @@ await wait(3500);  // the card leaves for a moment after Direct Mode; what comes
 const report = await (await fetch(base + "/api/report")).text();
 if (!/out 5a120701/.test(report) || /password|Living/.test(report)) bad++, console.log("FAIL report");
 
+// the lists from outside: another phone changes them while a window asks
+const api = (q) => fetch(base + q, { method: "POST", headers: { "X-SB": "1" } });
+const flat = (i) => `/api/preset?op=new&name=p${i}&bands=${i},0,0,0,0,0,0,0,0,0`;
+await api(flat(1)), await api(flat(2)), await api(flat(3));
+await go("eq");
+await open(/^Presets/);
+await press("Delete p2");
+await api("/api/preset?op=delete&i=1");  // p1
+await wait(1500);
+await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+await check("what was named is deleted, not its neighbour", async () => (await state()).presets.map((p) => p.name).slice(1).join() === "p3");
+await press("Cancel");
+// a full list: the changed curve stays, nameless, and Back gets out
+for (let i = 4; i < 14; i++) await api(flat(i));
+await check("the list is full", async () => (await state()).presets.length === 12);
+await press("Change the curve");
+await press("More");
+await press("OK");
+await check("full is said", () => text("The list is full").isVisible());
+await wait(200);
+await backTo("out of a full list", "Equalizer", 0);
+await check("and the sound stays", () => text("Not saved").isVisible());
+for (let i = 0; i < 11; i++) await api("/api/preset?op=delete&i=1");
+// a window opened before the card has said anything must not write zeros
+const before = (await state()).values;
+await outside("unplug");
+await check("no values", async () => (await state()).values.band0 === null);
+await wait(1200);
+await press("Change the curve");
+await outside("plug");
+await check("the card is back", async () => (await state()).card === "ready");
+await wait(1500);
+await press("Cancel");
+await wait(800);
+await check("the curve is untouched", async () => { const v = (await state()).values; return v.eq_on === before.eq_on && v.band5 === before.band5 && v.band6 === before.band6; });
+// every link that is shown works
+await api("/api/mode?op=new&name=%C3%89t%C3%A9");
+await go("links");
+await wait(1200);
+for (const l of (await page.getByText(/^\/profile\//).allInnerTexts()).slice(0, -1)) await check("link " + l, async () => (await fetch(base + l)).status === 200);
+await api("/api/mode?op=delete&i=6");
+
 // trouble
 await go("home");
 await outside("unplug");

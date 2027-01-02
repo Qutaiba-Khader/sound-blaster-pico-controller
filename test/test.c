@@ -231,6 +231,16 @@ static void t_trouble(void) {
   card.deaf = false;
   run(8000);
   CHECK(ctl.state == CARD_READY);
+  // quiet for a while without leaving: a change made on the card then shows again later
+  ready();
+  run(20000);
+  card.deaf = true;
+  run(60000);
+  card.deaf = false;
+  card.output = card.output == 4 ? 2 : 4;
+  card.param[1][0x19] = 0.33f;
+  run(90000);
+  CHECK(value(S_OUTPUT) == (card.output == 4 ? OUT_HEADPHONES : OUT_SPEAKERS) && value(S_BASS) == 33);
 }
 static void t_volume(void) {
   for (uint8_t v = 0; v <= 2; v++) {
@@ -590,6 +600,26 @@ static void t_record(void) {
   report_text();
   CHECK(!strncmp(text, "5 note first\n6 in 5a091403\n7 desc abab", 38) && strstr(text, "5a2c0101 x500\n"));
   CHECK(!strstr(text, "534543") && strstr(text, "19999 in 5a121f4e"));
+  // read in pieces while new records push out old ones: every line is still a whole record, in order
+  char piece[2401];
+  uint32_t pos = 0, last = 0, t = 100000;
+  size_t n, pieces = 0;
+  while ((n = rec_text(&rec, &pos, piece, sizeof piece - 1))) {
+    piece[n] = 0;
+    for (char *l = strtok(piece, "\n"); l; l = strtok(NULL, "\n")) {
+      unsigned long at;
+      char what[8];
+      bool good = sscanf(l, "%lu %7s", &at, what) == 2 && (at >= last || !at) && at < t && (!strcmp(what, "in") || !strcmp(what, "out") || !strcmp(what, "note") || !strcmp(what, "desc"));
+      if (!good) CHECK(good);
+      last = (uint32_t)at;
+    }
+    if (pieces++ < 40)
+      for (int i = 0; i < 9; i++, t++) {
+        uint8_t r[64] = {0x5a, 0x12, (uint8_t)t, 1, (uint8_t)(t >> 8)};
+        rec_add(&rec, t, REC_OUT, r, 64);
+      }
+  }
+  CHECK(pieces > 8 && last == t - 1);
   rec_init(&rec, true);
   rec_note(&rec, 1, "again");
   report_text();
@@ -650,7 +680,9 @@ static void t_wifi(void) {
   CHECK(!wifi_up(&wifi, &set, now) && step(200000) == WIFI_AP_OFF);
   // the button opens the hotspot although all is well, and closes it again
   wifi_button(&wifi, now);
-  CHECK(step(10) == WIFI_AP_ON && wifi.state == WIFI_ONLINE && step(590000) == WIFI_NONE && step(20000) == WIFI_AP_OFF);
+  CHECK(step(10) == WIFI_AP_ON && wifi.state == WIFI_ONLINE && step(300000) == WIFI_NONE);
+  wifi_page_served(&wifi, false, now);  // a page open at home does not cut it short
+  CHECK(step(290000) == WIFI_NONE && step(20000) == WIFI_AP_OFF);
   // no answer at all from the radio
   wifi_down(&wifi, &set, WIFI_FAILED, now);
   CHECK(step(10) == WIFI_JOIN && step(44000) == WIFI_NONE && step(20000) == WIFI_JOIN);
@@ -751,8 +783,29 @@ static void t_web(void) {
   CHECK(out.status == 200 && app.set.profiles.count == 6 && app.set.profiles.active == 5);
   DO("/api/mode?op=use&i=-1");
   CHECK(out.status == 200 && app.set.profiles.active == 6);
+  DO("/api/mode?op=use&i=");
+  CHECK(out.status == 400);
+  DO("/api/mode?op=use");
+  CHECK(out.status == 400);
+  DO("/api/preset?op=delete&i=x");
+  CHECK(out.status == 400);
   DO("/api/mode?op=use&i=-2");
   CHECK(out.status == 400);
+  ask_host("GET /api/nix", "Host: 192.168.1.50\r\n", false);
+  CHECK(out.status == 404);
+  DO("/api/nix");
+  CHECK(out.status == 404);
+  ASK("GET /output/nowhere");
+  CHECK(out.status == 404);
+  ASK("GET /api/report");
+  CHECK(out.kind == BODY_REPORT);
+  DO("/api/scan");
+  CHECK(app.scan_wanted);
+  app.scans = SCAN_MAX;
+  for (int i = 0; i < SCAN_MAX; i++) app.scan[i] = (sb_scan){.rssi = -100, .locked = true}, memset(app.scan[i].ssid, 1, 32);
+  ASK("GET /api/scan");
+  CHECK(out.len < BODY_MAX - 1 && !strcmp(out.body + out.len - 2, "]}"));
+  app.scans = 0, app.scan_wanted = false;
   DO("/api/preset?op=new&name=Mine&bands=10,20,30,-40,5,0,0,0,120,-120");
   CHECK(out.status == 200 && app.set.presets == 1 && app.set.preset[0].band[3] == -40 && app.set.preset[0].band[9] == -120);
   DO("/api/preset?op=new&name=Mine&bands=10,20");
@@ -880,12 +933,45 @@ static void t_http(void) {
   }
 }
 
+// Both lists full, every name as long as it gets in JSON: the answer must still be whole. And nothing is lost in a restart.
+static void t_full(void) {
+  now = 1000;
+  power = -1;
+  memset(flash_mem, 0xff, sizeof flash_mem);
+  rec_init(&rec, false);
+  app_init(&app, &card.port, &settings_flash, &boot_flash, &rec, now);
+  fake_init(&card, &app.ctl);
+  DO("/api/mode?op=new&name=early");
+  CHECK(out.status == 409 && app.set.profiles.count == 5);  // no card, no values
+  fake_plug(&card, now);
+  app_run(3000);
+#define QUOTES "%22%22%22%22%22%22%22%22%22%22%22%22%22%22%22%22%22%22%22%22"
+  for (int i = 0; i < PROFILE_MAX - 5; i++) DO("/api/mode?op=new&name=" QUOTES);
+  CHECK(out.status == 200 && app.set.profiles.count == PROFILE_MAX);
+  DO("/api/mode?op=new&name=x");
+  CHECK(out.status == 409);
+  for (int i = 0; i < PRESET_MAX; i++) DO("/api/preset?op=new&name=" QUOTES "&bands=-120,-120,-120,-120,-120,-120,-120,-120,-120,-120");
+  CHECK(out.status == 200 && app.set.presets == PRESET_MAX);
+  DO("/api/preset?op=new&name=x&bands=0,0,0,0,0,0,0,0,0,0");
+  CHECK(out.status == 409);
+  memset(app.wifi.target.ssid, 1, 32);
+  app.wifi.state = WIFI_JOINING;
+  ASK("GET /api/state");
+  CHECK(out.len < BODY_MAX - 1 && out.body[out.len - 1] == '}' && strstr(out.body, "\"up\":"));
+  app_run(3000);
+  DO("/api/preset?op=delete&i=0");
+  DO("/api/restart");
+  app_run(1000);  // the platform starts again now
+  sb_settings s;
+  CHECK(app.restart && store_load(&settings_flash, &s) && s.presets == PRESET_MAX - 1);
+}
+
 int main(void) {
   srand(1);
 #define T(f) (test_name = #f, f())
   T(t_bytes), T(t_start), T(t_fast_taps), T(t_order), T(t_direct_round_trip), T(t_absent), T(t_knob), T(t_stale_report);
   T(t_trouble), T(t_volume), T(t_unknown), T(t_wedged), T(t_slow_transfers), T(t_late_ack), T(t_missing_questions), T(t_faults_everywhere), T(t_clock_wraps);
-  T(t_names), T(t_store), T(t_update), T(t_update_power_cuts), T(t_record), T(t_wifi), T(t_http), T(t_hotspot), T(t_web);
+  T(t_names), T(t_store), T(t_update), T(t_update_power_cuts), T(t_record), T(t_wifi), T(t_http), T(t_hotspot), T(t_web), T(t_full);
   printf("%d checks, %d failed\n", checks, failures);
   return failures != 0;
 }

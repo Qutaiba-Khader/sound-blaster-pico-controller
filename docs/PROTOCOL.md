@@ -362,6 +362,19 @@ A control-only firmware cannot set the volume through the vendor channel. This f
 class request that every operating system uses for it, only on the volume control itself, and hides the
 volume after three failures. It never touches the clock or input selectors (end of section 5).
 
+**The mixer.** From the descriptor of a real G8 at full speed (2 January 2027, audio class 1.0). Read from the descriptor; none of these
+units was asked or written yet, except unit 1.
+
+| unit | what | controls |
+|---|---|---|
+| 1 | everything that is played, to the output (terminal 42) | mute, volume left and right |
+| 9 / 10 / 12 | Line-in / microphone / digital input (terminal 37, S/PDIF) into what is played | mute, volume left and right each |
+| 13 | mixer: USB sound + units 9, 10, 12, feeds unit 1 | no control of its own announced |
+| 3 / 4 / 5 / 6 | Line-in / microphone / digital input / terminal 39 ("digital audio interface") for recording | mute, volume left and right each |
+| 14 | selector: which of units 3 to 6 is recorded over USB | selector |
+
+USB sound has no level of its own in front of the mixer. Whether HDMI ARC arrives through terminal 37 is not proven.
+
 ## 7. Frames the device sends on its own
 
 | frame | when | use |

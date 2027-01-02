@@ -26,7 +26,7 @@ runs on the Pico, in the tests with a clock that jumps, and in the simulator.
   a command that got no answer is sent again only while its value is still wanted.
 - **One command at a time**, and the next only after the answer. Direct Mode makes the card leave the bus and come back;
   the wishes wait for it.
-- **Nothing is sent at the start except questions.** The card keeps its own settings; the Pico does not impose its own.
+- **Nothing is sent at the start except questions, and the last Dolby and Scout choice, which the card cannot be asked for.** The card keeps its own settings; the Pico does not impose its own.
 - **Only known-safe commands.** There is no way to send raw bytes from the page. Four unanswered commands in a row, and it
   stops until the card's power was cut.
 

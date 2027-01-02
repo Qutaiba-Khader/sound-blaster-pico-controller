@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define MAGIC 0x53425231u
+#define MAGIC 0x53425232u
 #define HEAD 9  // time 4, type 1, repeats 2, length 2
 
 void rec_init(sb_record *r, bool keep) {
@@ -58,6 +58,7 @@ void rec_add(sb_record *r, uint32_t now, rec_type type, const void *data, size_t
     if (old > r->ring_len) old = r->ring_len;
     r->ring_at = (uint16_t)((r->ring_at + old) % REC_RING);
     r->ring_len = (uint16_t)(r->ring_len - old);
+    r->dropped += (uint32_t)old;
   }
   uint32_t to = (uint32_t)r->ring_at + r->ring_len;
   r->last_at = (uint16_t)(to % REC_RING);
@@ -72,10 +73,13 @@ void rec_note(sb_record *r, uint32_t now, const char *text) { rec_add(r, now, RE
 size_t rec_text(const sb_record *r, uint32_t *pos, char *out, size_t cap) {
   static const char *const name[] = {"boot", "attach", "detach", "desc", "out", "in", "ctrl", "answer", "stall", "usb", "wifi", "note"};
   size_t n = 0;
-  while (*pos < (uint32_t)r->first_len + r->ring_len) {
+  const uint32_t oldest = r->first_len + r->dropped;
+  while (true) {
     bool ring = *pos >= r->first_len;
+    if (ring && *pos < oldest) *pos = oldest;
+    if (*pos >= oldest + r->ring_len) break;
     uint8_t h[HEAD];
-#define BYTE(i) (ring ? at(r, r->ring_at + (*pos - r->first_len) + (uint32_t)(i)) : r->first[*pos + (i)])
+#define BYTE(i) (ring ? at(r, r->ring_at + (*pos - oldest) + (uint32_t)(i)) : r->first[*pos + (i)])
     for (size_t i = 0; i < HEAD; i++) h[i] = BYTE(i);
     size_t len = (size_t)(h[7] | h[8] << 8);
     unsigned times = (unsigned)(h[5] | h[6] << 8);

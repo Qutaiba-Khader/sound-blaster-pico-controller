@@ -247,9 +247,9 @@ function fresh(name, others) {
   return to;
 }
 
-// What the equalizer plays; Cancel goes back to it.
-const snap = () => ({ eq_on: val("eq_on") ?? 0, ...Object.fromEntries(bands().map((x, i) => ["band" + i, x])) });
-const differs = (p) => JSON.stringify(p) !== JSON.stringify(snap());
+// What the equalizer plays; Cancel goes back to it. null: the card has not said it yet.
+const snap = () => HZ.some((_, i) => val("band" + i) == null) ? null : ({ eq_on: val("eq_on") ?? 0, ...Object.fromEntries(bands().map((x, i) => ["band" + i, x])) });
+const differs = (p) => p && JSON.stringify(p) !== JSON.stringify(snap());
 const addPreset = (name, l) => act("/api/preset?" + new URLSearchParams({ op: "new", name, bands: l.join() }));
 
 // --- pieces
@@ -329,7 +329,7 @@ const VIEWS = {
       `<div class="row"><a class="name" href="/api/report" download="sound-blaster-report.txt">${words("report", "Problem report", "For when something is wrong")}</a>${svg("open", 24, "go")}</div>`]);
   },
   links() {
-    const base = S.wifi.ip ? "http://" + S.wifi.ip : location.origin, slug = (n) => encodeURIComponent(n.toLowerCase().replace(/ /g, "-"));
+    const base = S.wifi.ip ? "http://" + S.wifi.ip : location.origin, slug = (n) => encodeURIComponent(n.replace(/[A-Z]/g, (c) => c.toLowerCase()).replace(/ /g, "-"));
     const all = S.modes.map((m) => [m.name, "/profile/" + slug(m.name)]).concat([["Next sound mode", "/profile/next"], ["Headphones or speakers", "/output/toggle"], ["Headphones", "/output/headphones"],
       ["Speakers", "/output/speakers"], ["Scout Mode", "/scout/toggle"], ["Direct Mode", "/direct/toggle"], ["Equalizer", "/eq/toggle"], ["More bass", "/bass/up"], ["Less bass", "/bass/down"]],
       has("volume") ? [["Louder", "/volume/up"], ["Quieter", "/volume/down"], ["Volume 30", "/volume/30"]] : []);
@@ -409,9 +409,9 @@ function arrive() {
   draw();
   scrollTo(0, 0);
 }
-// Leaving a window without Cancel keeps what is heard. A changed curve without a name asks for one, once.
+// Leaving a window without Cancel keeps what is heard. A changed curve without a name asks for one, once, if there is room.
 function leave() {
-  if (dlg.kind === "curve" && differs(dlg.before)) DO.curveDone();
+  if (dlg.kind === "curve" && differs(dlg.before) && S.presets.length < LIST_MAX) DO.curveDone();
   else if (dlg.kind === "sure") DO.cancel();
   else close();
 }
@@ -423,7 +423,9 @@ addEventListener("popstate", () => {
   }
   if (here().win) return dlg ? draw() : history.back();  // Forward, into a window that is gone
   if (!dlg) return arrive();
+  closing = true;  // no new entry from here: a browser skips one that was made without a touch
   leave();
+  closing = false;
   if (dlg) history.forward();  // still a window there
   draw();
 });
@@ -502,12 +504,14 @@ const DO = {
     const d = dlg;
     if (d.kind === "sure" && d.what === "preset") return open("presets", { before: d.before });
     close();
-    if (d.before && differs(d.before)) set(d.before);
+    if (differs(d.before)) set(d.before);
   },
   done() { close(); },
   async remove() {
     const d = dlg;
-    if (!(await act(`/api/${d.what}?op=delete&i=${d.at}`))) return;
+    const all = d.what === "mode" ? S.modes : S.presets;  // another phone may have changed the list meanwhile
+    const at = (all[d.at] || {}).name === d.name ? d.at : all.findIndex((x) => x.name === d.name);
+    if (at >= 0 && !(await act(`/api/${d.what}?op=delete&i=${at}`))) return;
     d.what === "preset" ? open("presets", { before: d.before }) : close();
     draw();
   },
@@ -595,7 +599,7 @@ addEventListener("submit", async (e) => {
   if (d.kind === "net") return join(d.net ? d.net.name : text("ssid"), text("pass"));
   if (!text("text").trim()) return;
   if (d.what === "mode") {
-    const name = fresh(text("text"), S.modes);
+    const name = fresh(text("text"), [...S.modes, { name: "next" }, { name: "previous" }]);  // these two are links
     if (await act("/api/mode?op=new&" + new URLSearchParams({ name }))) close();
   } else {
     const name = fresh(text("text"), [...READY, ...S.presets]);

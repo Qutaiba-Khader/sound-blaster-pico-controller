@@ -46,7 +46,9 @@ void app_tick(sb_app *a, uint32_t now) {
   // An update that nobody has reached within five minutes does not work: start again, and the bootloader counts.
   if (!a->reached && a->on_trial && now - a->started >= TRIAL_MS && !a->restart) a->restart = true, a->restart_at = now;
   // A flash write stops everything for a moment, so it waits for a quiet one, but not for ever.
-  if (a->dirty && now - a->dirty_at >= SAVE_MS && (!ctl_busy(&a->ctl) || now - a->dirty_at >= SAVE_LATEST_MS)) {
+  // A wanted restart does not wait for it at all.
+  uint32_t waited = now - a->dirty_at;
+  if (a->dirty && (a->restart || (waited >= SAVE_MS && !ctl_busy(&a->ctl)) || waited >= SAVE_LATEST_MS)) {
     if (!store_save(a->store, &a->set)) rec_note(a->rec, now, "settings could not be saved");
     a->dirty = false;
   }
@@ -233,16 +235,23 @@ static void set_values(sb_app *a, char *q, sb_response *o, uint32_t now) {
   }
 }
 
+// -9 is no index anywhere.
+static int index_of(const char *s) {
+  char *end;
+  long v = strtol(s, &end, 10);
+  return end == s || *end || v < -1 || v > 99 ? -9 : (int)v;
+}
+
 static void mode_request(sb_app *a, char *q, sb_response *o, uint32_t now) {
   char *name, *value;
   const char *op = "", *text = NULL;
-  int i = -1;
+  int i = -9;
   sb_profiles *p = &a->set.profiles;
   sb_profile now_playing;
   while (http_arg(&q, &name, &value)) {
     if (!strcmp(name, "op")) op = value;
     if (!strcmp(name, "name")) text = value;
-    if (!strcmp(name, "i")) i = atoi(value);
+    if (!strcmp(name, "i")) i = index_of(value);
   }
   bool ok = false;
   if (!strcmp(op, "use")) {  // -1: none
@@ -275,7 +284,7 @@ static void preset_request(sb_app *a, char *q, sb_response *o, uint32_t now) {
   while (http_arg(&q, &name, &value)) {
     if (!strcmp(name, "op")) op = value;
     if (!strcmp(name, "name")) named = profile_name(e.name, value);
-    if (!strcmp(name, "i")) i = atoi(value);
+    if (!strcmp(name, "i")) i = index_of(value);
     if (strcmp(name, "bands")) continue;
     for (char *end; bands <= BANDS; value = end + 1) {
       long v = strtol(value, &end, 10);

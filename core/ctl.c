@@ -14,6 +14,7 @@ enum {
   SILENT_RETRY_MAX_MS = 60000,
   POLL_MS = 500,
   FRESH_MS = 10000,       // a value seen this recently is not asked for again
+  AGAIN_MS = 60000,       // after this long a value that was not answered is asked for again
   TRIES = 3,
   UNREAD = 2,             // this many settings without an answer: the card does not know this question at all
   STALLS = 4,             // refused transfers in a row: a wedged card, leave it alone
@@ -53,7 +54,7 @@ void ctl_attached(sb_ctl *c, bool channel, uint16_t vid, uint16_t pid, const uin
   c->op = OP_NONE;
   c->init_step = 0;
   c->op_tries = c->stalls = c->unread = c->vol_fails = 0;
-  c->stalled = false;
+  c->stalled = c->replied = false;
   c->doubt_until = now;
   c->absence_until = 0;
   c->ready_at = now + SETTLE_MS;
@@ -188,6 +189,7 @@ void ctl_report(sb_ctl *c, const uint8_t *report, size_t len, uint32_t now) {
           learn(c, i, proto_from_float(s, f), now);
           if (c->op == OP_GET && c->op_row == i) {
             c->unread = 0;
+            c->replied = true;
             if (c->state == CARD_STARTING) c->init_step++;
             finish(c);
           }
@@ -458,6 +460,11 @@ void ctl_tick(sb_ctl *c, uint32_t now) {
   // Nothing to do: ask for the value that has not been seen for the longest time, so that changes made on the card show.
   if (before(now, c->poll_at)) return;
   c->poll_at = now + POLL_MS;
+  if (c->replied && now - c->again_at >= AGAIN_MS) {
+    c->again_at = now;
+    c->unread = 0;
+    for (int i = 0; i < S_COUNT; i++) c->row[i].unreadable = false;
+  }
   for (int n = 0; n < S_COUNT; n++) {
     int i = c->poll_row = (uint8_t)((c->poll_row + 1) % S_COUNT);
     if (!ctl_has(c, i) || !(setting(c, i)->flags & F_READ) || c->row[i].unreadable) continue;
