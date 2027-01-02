@@ -414,10 +414,7 @@ static void t_names(void) {
   while (profiles_add(&p, &f, NULL) >= 0) n++;
   CHECK(p.count == PROFILE_MAX && n == PROFILE_MAX - 5 && p.active == PROFILE_MAX - 1);
   for (int i = 0; i < 5; i++) CHECK(!profiles_remove(&p, i));  // the built-in ones stay
-  f = p.item[6];
-  CHECK(profiles_remove(&p, 6) && p.active == PROFILE_MAX - 2);
-  profiles_insert(&p, 6, &f);
-  CHECK(p.count == PROFILE_MAX && p.active == PROFILE_MAX - 1 && !memcmp(&p.item[6], &f, sizeof f));
+  CHECK(profiles_remove(&p, 6) && p.count == PROFILE_MAX - 1 && p.active == PROFILE_MAX - 2);
   while (profiles_remove(&p, 5)) {}
   CHECK(p.count == 5 && p.active == 5);
 }
@@ -749,21 +746,11 @@ static void t_web(void) {
   CHECK(out.status == 200 && app.set.profiles.count == 6 && !strcmp(app.set.profiles.item[5].name, "ليل\" x"));
   DO("/api/mode?op=delete&i=0");
   CHECK(out.status == 400 && app.set.profiles.count == 6);
-  sb_profile own = app.set.profiles.item[5];
   DO("/api/mode?op=new&name=Night");
   DO("/api/mode?op=delete&i=5");
   CHECK(out.status == 200 && app.set.profiles.count == 6 && app.set.profiles.active == 5);
-  DO("/api/mode?op=restore");
-  CHECK(out.status == 200 && app.set.profiles.active == 6 && !memcmp(&app.set.profiles.item[5], &own, sizeof own));
-  DO("/api/mode?op=restore");
-  CHECK(out.status == 400);
-  for (int i = 0; i < 20; i++) {  // more than the bin holds
-    DO("/api/mode?op=new&name=x");
-    DO("/api/mode?op=delete&i=7");
-  }
-  CHECK(app.binned == PROFILE_MAX);
   DO("/api/mode?op=use&i=-1");
-  CHECK(out.status == 200 && app.set.profiles.active == 7);
+  CHECK(out.status == 200 && app.set.profiles.active == 6);
   DO("/api/mode?op=use&i=-2");
   CHECK(out.status == 400);
   DO("/api/preset?op=new&name=Mine&bands=10,20,30,-40,5,0,0,0,120,-120");
@@ -788,7 +775,7 @@ static void t_web(void) {
   CHECK(strstr(out.body, "\"presets\":[{\"name\":\"Mine\",\"bands\":[10,20,30,-40,5,0,0,0,120,-120]}]") && strstr(out.body, "\"band0\":-35") && out.len < 2500);
   app_run(3000);
   sb_settings s;
-  CHECK(store_load(&settings_flash, &s) && s.profiles.count == 7 && s.presets == 1 && s.dolby == DOLBY_NORMAL && s.scout == 1);
+  CHECK(store_load(&settings_flash, &s) && s.profiles.count == 6 && s.presets == 1 && s.dolby == DOLBY_NORMAL && s.scout == 1);
   // the two choices the card cannot be asked for come back after a restart, and are told to the card again
   DO("/api/set?dolby=2");
   app_run(3000);

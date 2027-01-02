@@ -126,12 +126,3 @@ bool profiles_remove(sb_profiles *p, int i) {
   else if (p->active > i) p->active--;
   return true;
 }
-
-void profiles_insert(sb_profiles *p, int i, const sb_profile *from) {
-  if (p->count >= PROFILE_MAX) return;
-  if (i > p->count) i = p->count;
-  if (p->active >= i) p->active++;
-  memmove(&p->item[i + 1], &p->item[i], sizeof *p->item * (size_t)(p->count - i));
-  p->item[i] = *from;
-  p->count++;
-}

@@ -260,21 +260,7 @@ static void mode_request(sb_app *a, char *q, sb_response *o, uint32_t now) {
       return;
     }
   } else if (!strcmp(op, "delete") && i >= 0 && i < p->count) {
-    sb_profile gone = p->item[i];
     ok = profiles_remove(p, i);
-    if (ok) {
-      if (a->binned == PROFILE_MAX) {
-        memmove(a->bin, a->bin + 1, sizeof a->bin - sizeof *a->bin);
-        memmove(a->bin_at, a->bin_at + 1, sizeof a->bin_at - 1);
-        a->binned--;
-      }
-      a->bin_at[a->binned] = (uint8_t)i;
-      a->bin[a->binned++] = gone;
-    }
-  } else if (!strcmp(op, "restore") && a->binned && p->count < PROFILE_MAX) {
-    a->binned--;
-    profiles_insert(p, a->bin_at[a->binned], &a->bin[a->binned]);
-    ok = true;
   }
   if (ok) changed(a, now);
   else reply(o, 400, "That did not work.");

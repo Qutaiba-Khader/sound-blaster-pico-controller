@@ -35,5 +35,4 @@ bool profiles_changed(const sb_profiles *p, const sb_ctl *c);  // the card no lo
 int profiles_find(const sb_profiles *p, const char *name);     // name without regard to case, blanks or -_ ; or "3"
 int profiles_add(sb_profiles *p, const sb_profile *from, const char *name);  // -1 = full
 bool profiles_remove(sb_profiles *p, int i);  // only what the owner made
-void profiles_insert(sb_profiles *p, int i, const sb_profile *from);  // puts a removed one back
 bool profile_name(char to[PROFILE_NAME + 1], const char *name);  // false = nothing readable in it
